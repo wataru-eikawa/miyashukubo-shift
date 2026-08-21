@@ -6,7 +6,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 // ビルド時など環境変数が無い場面でも読み込めるよう、形式だけ正しいダミーを使う
-export const sql = neon(process.env.DATABASE_URL ?? "postgresql://user:pass@example.neon.tech/db");
+export const sql = neon(process.env.DATABASE_URL || "postgresql://user:pass@example.neon.tech/db");
 
 export type Role = "staff" | "admin";
 export type Availability = "available" | "conditional" | "unavailable";
