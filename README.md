@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 宮宿房 シフト管理Webアプリ
 
-## Getting Started
+スタッフがスマートフォンから勤務希望（○△×）を提出し、店長が全員分を一覧で確認できるWebアプリ。
 
-First, run the development server:
+## 構成
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| 役割 | 使うもの |
+| --- | --- |
+| 画面・サーバー処理 | Next.js 16（App Router / Server Actions） |
+| ホスティング | Vercel |
+| データベース | Neon PostgreSQL |
+| ログイン | 名前＋パスワードの独自認証（bcryptハッシュ／HttpOnly Cookie） |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 初期セットアップ
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Neon でプロジェクトを作り、接続文字列を取得する
+2. `.env.local` を作る（`.env.local.example` をコピー）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```
+   DATABASE_URL="postgresql://..."
+   SESSION_SECRET="32文字以上のランダム文字列"
+   ```
 
-## Learn More
+3. テーブル作成と初期スタッフ登録
 
-To learn more about Next.js, take a look at the following resources:
+   ```
+   npm run db:setup
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   実行すると、管理者と8名分の「初回登録コード」が画面に表示される。
+   このコードは再表示できないため、控えておくこと（再発行は管理画面から可能）。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. 開発サーバー
 
-## Deploy on Vercel
+   ```
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 使い方
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### スタッフ
+
+1. `/login` を開く → 「はじめての方（初回登録）」
+2. 名前・登録コード・新しいパスワードを入力
+3. 以後は名前＋パスワードでログイン
+4. 各日を ○（勤務できる）／△（条件つき）／×（勤務できない）でタップ
+   - △ を選ぶとコメント欄が出る（例：17時以降なら可）
+   - もう一度同じ記号を押すと未入力に戻る
+5. 「保存」で途中まで保存、「希望を提出する」で提出完了
+
+### 店長（管理者）
+
+- `/admin` … 提出済／未提出の人数、直近の募集
+- `/admin/periods` … 月ごとの募集作成、受付開始・締切、締切日時の変更
+- `/admin/periods/[id]` … 紙のシフト表に近い全員分の一覧（横スクロール）、△コメント一覧、提出状況、CSVダウンロード
+- `/admin/staff` … スタッフ追加、表示順、停止・再開、登録コード再発行（＝パスワードリセット）
+- 一覧のスタッフ名をタップすると、店長が代理で入力・修正できる（変更は `audit_logs` に記録）
+
+## セキュリティ
+
+- パスワードは bcrypt でハッシュ化して保存（平文保存なし）
+- セッションは HttpOnly / SameSite=Lax / 本番は Secure の Cookie
+- 他人のシフトは、URLを直接書き換えてもサーバー側で拒否（`app/shift/actions.ts`・`app/shift/[userId]/[periodId]/page.tsx`）
+- ログイン・初回登録とも 5回失敗で15分ロック
+- パスワード再設定・停止時は `session_version` を進めて既存セッションを無効化
+
+## データベース
+
+`scripts/migrate.mjs` にすべての定義がある。
+
+- `users` … スタッフ（`role`, `display_order`, `is_active`）
+- `registration_tokens` … 初回登録・パスワードリセット用コード（ハッシュ保存・30日有効）
+- `shift_periods` … 月ごとの募集（`draft` / `open` / `closed`）
+- `shift_requests` … 各日の希望（`available` / `conditional` / `unavailable` ＋コメント）
+- `shift_submissions` … 提出状況
+- `audit_logs` … 店長による代理編集などの操作記録
+
+## 今後の拡張（第2段階以降）
+
+- PWA（ホーム画面追加）
+- 確定シフトの登録・通知（LINE / メール / Web Push）
+- 必要人数の設定と自動シフト作成
+- 時間帯希望（昼のみ・夜のみ・17時以降）

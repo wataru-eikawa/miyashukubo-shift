@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import AppHeader from "@/components/AppHeader";
+import ShiftEditor from "@/components/ShiftEditor";
+import { requireUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { daysInMonth, formatJST } from "@/lib/date";
+import { computeStatus, getEntries, getPeriod, getSubmission, isClosedForStaff } from "@/lib/shift";
+
+export const dynamic = "force-dynamic";
+
+export default async function ShiftEditPage({
+  params,
+}: {
+  params: Promise<{ userId: string; periodId: string }>;
+}) {
+  const { userId, periodId } = await params;
+  const me = await requireUser();
+  const isAdmin = me.role === "admin";
+
+  // 【最重要】他スタッフのシフトには、URLを直接開いてもアクセスさせない
+  if (!isAdmin && me.id !== userId) {
+    return (
+      <>
+        <AppHeader title="宮宿房 シフト管理" subtitle={me.name + " さん"} />
+        <main className="mx-auto w-full max-w-md px-4 py-10">
+          <div className="card p-6 text-center">
+            <p className="text-lg font-bold text-mark-ng">アクセス権限がありません</p>
+            <p className="mt-2 text-sm text-sumi-soft">他のスタッフのシフト希望は表示できません。</p>
+            <Link href="/shift" className="btn btn-primary mt-5 w-full">
+              自分のシフト希望へ
+            </Link>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  const targetRows = (await sql`
+    SELECT id, name, is_active FROM users WHERE id = ${userId}
+  `) as { id: string; name: string; is_active: boolean }[];
+  const target = targetRows[0];
+  if (!target) notFound();
+
+  const period = await getPeriod(periodId);
+  if (!period) notFound();
+  if (!isAdmin && period.status === "draft") notFound();
+
+  const [entries, submission] = await Promise.all([
+    getEntries(userId, periodId),
+    getSubmission(userId, periodId),
+  ]);
+
+  const days = daysInMonth(period.year, period.month);
+  const closed = isClosedForStaff(period);
+  const editable = isAdmin || !closed;
+  const filled = days.filter((d) => entries[d.date]?.availability).length;
+
+  const statusLabel = !isAdmin && closed ? "受付終了" : computeStatus(filled, submission?.submitted_at ?? null);
+  const statusStyle =
+    statusLabel === "提出済"
+      ? "bg-mark-ok-bg text-mark-ok"
+      : statusLabel === "入力途中"
+        ? "bg-mark-maybe-bg text-mark-maybe"
+        : statusLabel === "受付終了"
+          ? "bg-washi-deep text-sumi-soft"
+          : "bg-mark-ng-bg text-mark-ng";
+
+  const monthLabel = period.year + "年" + period.month + "月";
+
+  return (
+    <>
+      <AppHeader
+        title={isAdmin && me.id !== userId ? target.name + " さんのシフト希望（代理編集）" : "宮宿房 シフト管理"}
+        subtitle={isAdmin && me.id !== userId ? monthLabel : me.name + " さん"}
+        backHref={isAdmin && me.id !== userId ? `/admin/periods/${periodId}` : undefined}
+      />
+
+      <main className="mx-auto w-full max-w-md px-4 py-5">
+        <div className="card mb-4 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xl font-bold">{monthLabel}</p>
+              <p className="text-xs text-sumi-soft">シフト希望</p>
+            </div>
+            <span className={"rounded-full px-3 py-1.5 text-sm font-bold " + statusStyle}>{statusLabel}</span>
+          </div>
+
+          <p className="mt-3 border-t border-line pt-3 text-xs text-sumi-soft">
+            提出締切：{formatJST(period.deadline)}
+            {submission?.submitted_at && (
+              <span className="ml-2 text-mark-ok">（提出済 {formatJST(submission.submitted_at)}）</span>
+            )}
+          </p>
+        </div>
+
+        <ShiftEditor
+          userId={userId}
+          periodId={periodId}
+          days={days}
+          initial={entries}
+          editable={editable}
+          isProxy={isAdmin && me.id !== userId}
+          lockedMessage={
+            closed
+              ? monthLabel + "のシフト希望受付は終了しました。変更が必要な場合は店長へ連絡してください。"
+              : undefined
+          }
+        />
+      </main>
+    </>
+  );
+}
