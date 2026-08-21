@@ -2,6 +2,16 @@
 
 スタッフがスマートフォンから勤務希望（○△×）を提出し、店長が全員分を一覧で確認できるWebアプリ。
 
+公開URL： https://miyashukubo-shift.vercel.app
+
+## 運用メモ
+
+- データベースは Neon（Vercelのマーケットプレイス経由・Freeプラン・シンガポール）。
+- `DATABASE_URL` と `SESSION_SECRET` は Vercel の環境変数に設定済み。
+- `/api/setup` は環境変数 `SETUP_TOKEN` が設定されている時だけ動作する。
+  初期セットアップ済みのため、通常は `SETUP_TOKEN` を設定しない（＝404）。
+  今後テーブルを追加したい時だけ、一時的に `SETUP_TOKEN` を設定して実行し、終わったら削除する。
+
 ## 構成
 
 | 役割 | 使うもの |
