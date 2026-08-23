@@ -175,7 +175,7 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
             )}
           </div>
           <p className="mt-3 border-t border-line pt-3 text-xs text-sumi-soft">
-            ○ 入れる ／ △ 入れるけど未確定 ／ × 入れない（店長が入力） ／ － 入れない
+            ○ 入れる ／ △ 入れるけど未確定
           </p>
         </div>
 

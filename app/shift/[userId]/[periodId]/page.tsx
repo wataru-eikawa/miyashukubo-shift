@@ -103,12 +103,6 @@ export default async function ShiftEditPage({
             )}
           </p>
 
-          {submission?.submitted_at && !closed && (
-            <p className="mt-2 rounded-lg bg-mark-ok-bg px-3 py-2 text-xs font-bold text-mark-ok">
-              提出済みですが、締切までは何度でも変更できます。直したら「変更して再提出する」を押してください。
-            </p>
-          )}
-
           <Link href={`/board/${periodId}`} className="btn btn-ghost mt-3 w-full py-2 text-sm">
             みんなのシフト状況を見る
           </Link>
