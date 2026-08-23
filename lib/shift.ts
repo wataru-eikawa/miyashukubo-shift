@@ -103,12 +103,12 @@ export async function getSubmission(userId: string, periodId: string): Promise<S
   };
 }
 
-export type StaffStatus = "未入力" | "入力途中" | "提出済";
+export type StaffStatus = "未提出" | "入力途中" | "提出済";
 
 export function computeStatus(filledCount: number, submittedAt: string | null): StaffStatus {
   if (submittedAt) return "提出済";
   if (filledCount > 0) return "入力途中";
-  return "未入力";
+  return "未提出";
 }
 
 export type BoardRow = {
