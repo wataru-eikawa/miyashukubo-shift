@@ -45,6 +45,7 @@ export default function ShiftEditor({
   lockedMessage,
   isProxy,
   isAdmin,
+  submitted,
 }: {
   userId: string;
   periodId: string;
@@ -56,6 +57,8 @@ export default function ShiftEditor({
   isProxy: boolean;
   /** 店長かどうか。× を入力できるのは店長だけ。 */
   isAdmin: boolean;
+  /** すでに提出済みか。締切前なら何度でも出し直せる。 */
+  submitted: boolean;
 }) {
   const marks = isAdmin ? MARKS : MARKS.filter((m) => m.value !== "unavailable");
   const [entries, setEntries] = useState<Entries>(() => {
@@ -141,7 +144,8 @@ export default function ShiftEditor({
     if (submit) {
       // 押していない日は「入れない」という意思表示なので、未入力の警告は出さない
       const ok = window.confirm(
-        "この内容で提出します。\n選んでいない日は「シフトに入れない」として扱われます。\nよろしいですか？",
+        (submitted ? "この内容で出し直します。\n" : "この内容で提出します。\n") +
+          "選んでいない日は「シフトに入れない」として扱われます。\nよろしいですか？",
       );
       if (!ok) return;
     }
@@ -351,7 +355,7 @@ export default function ShiftEditor({
                 disabled={pending}
                 onClick={() => persist(true)}
               >
-                {pending ? "処理中..." : "希望を提出する"}
+                {pending ? "処理中..." : submitted ? "変更して再提出する" : "希望を提出する"}
               </button>
             </div>
           </div>
