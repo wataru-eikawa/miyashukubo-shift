@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { DayInfo } from "@/lib/date";
+import { SECTION_SHORT, type Section } from "@/lib/db";
 import { saveShift, type EntryInput } from "@/app/shift/actions";
 
 type Availability = "available" | "conditional" | "unavailable";
 type Entry = { availability: Availability | null; comment: string };
+type Entries = Record<Section, Record<string, Entry>>;
 
 const MARKS: { value: Availability; mark: string; label: string; on: string; off: string }[] = [
   {
@@ -31,10 +33,13 @@ const MARKS: { value: Availability; mark: string; label: string; on: string; off
   },
 ];
 
+const EMPTY: Entry = { availability: null, comment: "" };
+
 export default function ShiftEditor({
   userId,
   periodId,
   days,
+  sections,
   initial,
   editable,
   lockedMessage,
@@ -43,25 +48,36 @@ export default function ShiftEditor({
   userId: string;
   periodId: string;
   days: DayInfo[];
-  initial: Record<string, Entry>;
+  sections: Section[];
+  initial: Record<string, Record<string, Entry>>;
   editable: boolean;
   lockedMessage?: string;
   isProxy: boolean;
 }) {
-  const [entries, setEntries] = useState<Record<string, Entry>>(() => {
-    const base: Record<string, Entry> = {};
-    for (const d of days) base[d.date] = initial[d.date] ?? { availability: null, comment: "" };
+  const [entries, setEntries] = useState<Entries>(() => {
+    const base = { lunch: {}, dinner: {} } as Entries;
+    for (const section of sections) {
+      for (const d of days) {
+        base[section][d.date] = initial[section]?.[d.date] ?? { ...EMPTY };
+      }
+    }
     return base;
   });
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const total = days.length * sections.length;
   const filled = useMemo(
-    () => days.filter((d) => entries[d.date]?.availability !== null).length,
-    [days, entries],
+    () =>
+      sections.reduce(
+        (sum, section) => sum + days.filter((d) => entries[section][d.date]?.availability !== null).length,
+        0,
+      ),
+    [days, entries, sections],
   );
-  const blank = days.length - filled;
+  const blank = total - filled;
+  const multi = sections.length > 1;
 
   useEffect(() => {
     if (!dirty) return;
@@ -70,24 +86,27 @@ export default function ShiftEditor({
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
-  function setMark(date: string, value: Availability) {
+  function setMark(section: Section, date: string, value: Availability) {
     if (!editable) return;
     setDirty(true);
     setMessage(null);
     setEntries((prev) => {
-      const current = prev[date];
+      const current = prev[section][date];
       // 同じものをもう一度押したら未入力に戻す
       const next: Entry =
         current.availability === value
-          ? { availability: null, comment: "" }
+          ? { ...EMPTY }
           : { availability: value, comment: value === "conditional" ? current.comment : "" };
-      return { ...prev, [date]: next };
+      return { ...prev, [section]: { ...prev[section], [date]: next } };
     });
   }
 
-  function setComment(date: string, comment: string) {
+  function setComment(section: Section, date: string, comment: string) {
     setDirty(true);
-    setEntries((prev) => ({ ...prev, [date]: { ...prev[date], comment } }));
+    setEntries((prev) => ({
+      ...prev,
+      [section]: { ...prev[section], [date]: { ...prev[section][date], comment } },
+    }));
   }
 
   function bulk(kind: "allOk" | "allNg" | "weekdayOk" | "weekendNg" | "clear") {
@@ -95,14 +114,18 @@ export default function ShiftEditor({
     setDirty(true);
     setMessage(null);
     setEntries((prev) => {
-      const next = { ...prev };
-      for (const d of days) {
-        const isWeekend = d.isRed || d.isBlue;
-        if (kind === "allOk") next[d.date] = { availability: "available", comment: "" };
-        else if (kind === "allNg") next[d.date] = { availability: "unavailable", comment: "" };
-        else if (kind === "clear") next[d.date] = { availability: null, comment: "" };
-        else if (kind === "weekdayOk" && !isWeekend) next[d.date] = { availability: "available", comment: "" };
-        else if (kind === "weekendNg" && isWeekend) next[d.date] = { availability: "unavailable", comment: "" };
+      const next = { ...prev } as Entries;
+      for (const section of sections) {
+        const map = { ...next[section] };
+        for (const d of days) {
+          const isWeekend = d.isRed || d.isBlue;
+          if (kind === "allOk") map[d.date] = { availability: "available", comment: "" };
+          else if (kind === "allNg") map[d.date] = { availability: "unavailable", comment: "" };
+          else if (kind === "clear") map[d.date] = { ...EMPTY };
+          else if (kind === "weekdayOk" && !isWeekend) map[d.date] = { availability: "available", comment: "" };
+          else if (kind === "weekendNg" && isWeekend) map[d.date] = { availability: "unavailable", comment: "" };
+        }
+        next[section] = map;
       }
       return next;
     });
@@ -112,15 +135,18 @@ export default function ShiftEditor({
     if (!editable) return;
     if (submit && blank > 0) {
       const ok = window.confirm(
-        "まだ入力していない日が " + blank + " 日あります。\nこのまま提出しますか？",
+        "まだ入力していない欄が " + blank + " 件あります。\nこのまま提出しますか？",
       );
       if (!ok) return;
     }
-    const payload: EntryInput[] = days.map((d) => ({
-      date: d.date,
-      availability: entries[d.date].availability,
-      comment: entries[d.date].comment,
-    }));
+    const payload: EntryInput[] = sections.flatMap((section) =>
+      days.map((d) => ({
+        date: d.date,
+        section,
+        availability: entries[section][d.date].availability,
+        comment: entries[section][d.date].comment,
+      })),
+    );
 
     startTransition(async () => {
       const result = await saveShift(userId, periodId, payload, submit);
@@ -131,6 +157,42 @@ export default function ShiftEditor({
         setMessage({ kind: "ok", text: result.ok ?? "保存しました。" });
       }
     });
+  }
+
+  function MarkRow({ section, date, day }: { section: Section; date: string; day: number }) {
+    const entry = entries[section][date] ?? EMPTY;
+    return (
+      <div className="flex items-center gap-2">
+        {multi && (
+          <span className="w-14 shrink-0 text-xs font-bold text-sumi-soft">{SECTION_SHORT[section]}</span>
+        )}
+        <div className="flex flex-1 gap-1.5">
+          {MARKS.map((m) => {
+            const active = entry.availability === m.value;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                aria-pressed={active}
+                aria-label={`${day}日 ${SECTION_SHORT[section]} ${m.label}`}
+                disabled={!editable}
+                onClick={() => setMark(section, date, m.value)}
+                className={
+                  "min-h-11 flex-1 rounded-lg border text-lg font-bold " +
+                  (active ? m.on : m.off) +
+                  (editable ? "" : " opacity-60")
+                }
+              >
+                {m.mark}
+              </button>
+            );
+          })}
+        </div>
+        <span className="w-10 shrink-0 text-right text-xs font-bold text-sumi-soft">
+          {entry.availability === null ? "未入力" : ""}
+        </span>
+      </div>
+    );
   }
 
   return (
@@ -147,9 +209,15 @@ export default function ShiftEditor({
         </p>
       )}
 
+      {multi && (
+        <p className="mb-4 rounded-xl border border-line bg-ai-light px-4 py-3 text-sm font-bold text-ai">
+          ランチとディナーの両方を担当しています。日ごとに、それぞれ ○ △ × を選んでください。
+        </p>
+      )}
+
       {editable && (
         <div className="mb-4">
-          <p className="label">まとめて入力</p>
+          <p className="label">まとめて入力{multi && "（ランチ・ディナー両方に反映されます）"}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("allOk")}>
               全日 ○
@@ -172,62 +240,48 @@ export default function ShiftEditor({
 
       <ul className="space-y-2">
         {days.map((d) => {
-          const entry = entries[d.date];
           const dateColor = d.isRed ? "text-mark-ng" : d.isBlue ? "text-ai" : "text-sumi";
+          const anyBlank = sections.some((s) => entries[s][d.date]?.availability === null);
           return (
-            <li
-              key={d.date}
-              className={"card px-3 py-2.5 " + (entry.availability === null ? "border-dashed" : "")}
-            >
-              <div className="flex items-center gap-3">
-                <div className={"w-16 shrink-0 " + dateColor}>
+            <li key={d.date} className={"card px-3 py-2.5 " + (anyBlank ? "border-dashed" : "")}>
+              <div className={multi ? "space-y-2" : "flex items-center gap-3"}>
+                <div className={`${multi ? "" : "w-16 shrink-0"} ${dateColor}`}>
                   <div className="flex items-baseline gap-1">
                     <span className="text-lg font-bold">{d.day}</span>
                     <span className="text-xs font-bold">{d.weekdayLabel}</span>
+                    {d.holiday && <span className="text-[10px]">{d.holiday}</span>}
                   </div>
-                  {d.holiday && <div className="text-[10px] leading-tight">{d.holiday}</div>}
                 </div>
 
-                <div className="flex flex-1 gap-1.5">
-                  {MARKS.map((m) => {
-                    const active = entry.availability === m.value;
-                    return (
-                      <button
-                        key={m.value}
-                        type="button"
-                        aria-pressed={active}
-                        aria-label={d.day + "日 " + m.label}
-                        disabled={!editable}
-                        onClick={() => setMark(d.date, m.value)}
-                        className={
-                          "min-h-11 flex-1 rounded-lg border text-lg font-bold " +
-                          (active ? m.on : m.off) +
-                          (editable ? "" : " opacity-60")
-                        }
-                      >
-                        {m.mark}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <span className="w-10 shrink-0 text-right text-xs font-bold text-sumi-soft">
-                  {entry.availability === null ? "未入力" : ""}
-                </span>
+                {multi ? (
+                  <div className="space-y-2">
+                    {sections.map((section) => (
+                      <MarkRow key={section} section={section} date={d.date} day={d.day} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1">
+                    <MarkRow section={sections[0]} date={d.date} day={d.day} />
+                  </div>
+                )}
               </div>
 
-              {entry.availability === "conditional" && (
-                <div className="mt-2">
-                  <input
-                    type="text"
-                    className="field text-sm"
-                    maxLength={100}
-                    placeholder="例：17時以降なら可 / 昼のみ可 / 要相談"
-                    value={entry.comment}
-                    disabled={!editable}
-                    onChange={(e) => setComment(d.date, e.target.value)}
-                  />
-                </div>
+              {sections.map((section) =>
+                entries[section][d.date]?.availability === "conditional" ? (
+                  <div key={`c-${section}`} className="mt-2">
+                    <input
+                      type="text"
+                      className="field text-sm"
+                      maxLength={100}
+                      placeholder={
+                        (multi ? `${SECTION_SHORT[section]}／` : "") + "例：17時以降なら可 / 要相談"
+                      }
+                      value={entries[section][d.date].comment}
+                      disabled={!editable}
+                      onChange={(e) => setComment(section, d.date, e.target.value)}
+                    />
+                  </div>
+                ) : null,
               )}
             </li>
           );
@@ -248,8 +302,8 @@ export default function ShiftEditor({
               </p>
             )}
             <p className="mb-2 text-center text-xs font-bold text-sumi-soft">
-              入力済 {filled} 日 / 全 {days.length} 日
-              {blank > 0 && <span className="text-mark-ng">（未入力 {blank} 日）</span>}
+              入力済 {filled} / 全 {total}
+              {blank > 0 && <span className="text-mark-ng">（未入力 {blank}）</span>}
             </p>
             <div className="flex gap-2">
               <button

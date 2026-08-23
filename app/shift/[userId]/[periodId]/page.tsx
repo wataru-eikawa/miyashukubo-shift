@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import ShiftEditor from "@/components/ShiftEditor";
 import { requireUser } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { SECTION_SHORT, sectionsOf, sql } from "@/lib/db";
 import { daysInMonth, formatJST } from "@/lib/date";
 import { computeStatus, getEntries, getPeriod, getSubmission, isClosedForStaff } from "@/lib/shift";
 
@@ -37,10 +37,12 @@ export default async function ShiftEditPage({
   }
 
   const targetRows = (await sql`
-    SELECT id, name, is_active FROM users WHERE id = ${userId}
-  `) as { id: string; name: string; is_active: boolean }[];
+    SELECT id, name, is_active, in_lunch, in_dinner FROM users WHERE id = ${userId}
+  `) as { id: string; name: string; is_active: boolean; in_lunch: boolean; in_dinner: boolean }[];
   const target = targetRows[0];
   if (!target) notFound();
+
+  const sections = sectionsOf(target);
 
   const period = await getPeriod(periodId);
   if (!period) notFound();
@@ -54,7 +56,10 @@ export default async function ShiftEditPage({
   const days = daysInMonth(period.year, period.month);
   const closed = isClosedForStaff(period);
   const editable = isAdmin || !closed;
-  const filled = days.filter((d) => entries[d.date]?.availability).length;
+  const filled = sections.reduce(
+    (sum, section) => sum + days.filter((d) => entries[section][d.date]?.availability).length,
+    0,
+  );
 
   const statusLabel = !isAdmin && closed ? "受付終了" : computeStatus(filled, submission?.submitted_at ?? null);
   const statusStyle =
@@ -81,7 +86,12 @@ export default async function ShiftEditPage({
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xl font-bold">{monthLabel}</p>
-              <p className="text-xs text-sumi-soft">シフト希望</p>
+              <p className="text-xs text-sumi-soft">
+                シフト希望
+                {sections.length > 0 && (
+                  <span className="ml-1">（{sections.map((s) => SECTION_SHORT[s]).join("・")}）</span>
+                )}
+              </p>
             </div>
             <span className={"rounded-full px-3 py-1.5 text-sm font-bold " + statusStyle}>{statusLabel}</span>
           </div>
@@ -98,6 +108,7 @@ export default async function ShiftEditPage({
           userId={userId}
           periodId={periodId}
           days={days}
+          sections={sections}
           initial={entries}
           editable={editable}
           isProxy={isAdmin && me.id !== userId}

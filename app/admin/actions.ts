@@ -38,9 +38,14 @@ export async function addStaff(_prev: AdminState, formData: FormData): Promise<A
   const name = String(formData.get("name") ?? "").trim();
   const role = String(formData.get("role") ?? "staff") === "admin" ? "admin" : "staff";
   const orderRaw = String(formData.get("display_order") ?? "").trim();
+  const inLunch = formData.get("in_lunch") !== null;
+  const inDinner = formData.get("in_dinner") !== null;
 
   if (!name) return { error: "スタッフ名を入力してください。" };
   if (name.length > 30) return { error: "スタッフ名が長すぎます。" };
+  if (role === "staff" && !inLunch && !inDinner) {
+    return { error: "ランチ・ディナーのどちらか（または両方）を選んでください。" };
+  }
 
   const displayOrder = orderRaw === "" ? null : Number(orderRaw);
   if (displayOrder !== null && !Number.isFinite(displayOrder)) {
@@ -54,8 +59,8 @@ export async function addStaff(_prev: AdminState, formData: FormData): Promise<A
       .next);
 
   const rows = (await sql`
-    INSERT INTO users (name, login_id, role, display_order)
-    VALUES (${name}, ${loginId}, ${role}, ${order})
+    INSERT INTO users (name, login_id, role, display_order, in_lunch, in_dinner)
+    VALUES (${name}, ${loginId}, ${role}, ${order}, ${inLunch}, ${inDinner})
     RETURNING id
   `) as { id: string }[];
 
@@ -112,12 +117,29 @@ export async function updateStaff(_prev: AdminState, formData: FormData): Promis
   const userId = String(formData.get("user_id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   const order = Number(String(formData.get("display_order") ?? "0"));
+  const inLunch = formData.get("in_lunch") !== null;
+  const inDinner = formData.get("in_dinner") !== null;
 
   if (!name) return { error: "スタッフ名を入力してください。" };
   if (!Number.isFinite(order)) return { error: "表示順は数字で入力してください。" };
 
-  await sql`UPDATE users SET name = ${name}, display_order = ${order}, updated_at = now() WHERE id = ${userId}`;
-  await writeAuditLog({ actorUserId: admin.id, action: "update_staff", targetUserId: userId, detail: { name, order } });
+  const roleRows = (await sql`SELECT role FROM users WHERE id = ${userId}`) as { role: string }[];
+  if (roleRows[0]?.role === "staff" && !inLunch && !inDinner) {
+    return { error: "ランチ・ディナーのどちらか（または両方）を選んでください。" };
+  }
+
+  await sql`
+    UPDATE users
+    SET name = ${name}, display_order = ${order},
+        in_lunch = ${inLunch}, in_dinner = ${inDinner}, updated_at = now()
+    WHERE id = ${userId}
+  `;
+  await writeAuditLog({
+    actorUserId: admin.id,
+    action: "update_staff",
+    targetUserId: userId,
+    detail: { name, order, inLunch, inDinner },
+  });
 
   revalidatePath("/admin/staff");
   return { ok: "変更しました。" };

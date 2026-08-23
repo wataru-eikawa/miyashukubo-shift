@@ -25,7 +25,7 @@ export async function getCurrentUser(): Promise<User | null> {
   const rows = (await sql`
     SELECT id, name, login_id, role, display_order, is_active,
            (password_hash IS NOT NULL) AS has_password,
-           session_version
+           in_lunch, in_dinner, session_version
     FROM users
     WHERE id = ${session.uid}
   `) as (User & { session_version: number })[];

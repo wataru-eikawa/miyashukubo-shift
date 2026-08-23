@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminStaffPage() {
   const staff = (await sql`
     SELECT id, name, login_id, role, display_order, is_active,
-           (password_hash IS NOT NULL) AS has_password
+           (password_hash IS NOT NULL) AS has_password,
+           in_lunch, in_dinner
     FROM users
     ORDER BY is_active DESC, display_order, name
   `) as {
@@ -17,6 +18,8 @@ export default async function AdminStaffPage() {
     display_order: number;
     is_active: boolean;
     has_password: boolean;
+    in_lunch: boolean;
+    in_dinner: boolean;
   }[];
 
   return (

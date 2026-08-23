@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import PrintControls from "@/components/PrintControls";
 import { requireAdmin } from "@/lib/auth";
-import { daysInMonth, formatJST } from "@/lib/date";
-import { AVAILABILITY_MARK, getBoard, getPeriod } from "@/lib/shift";
+import { SECTIONS, SECTION_LABEL, SECTION_SHORT, type Section } from "@/lib/db";
+import { daysInMonth, formatJST, type DayInfo } from "@/lib/date";
+import { AVAILABILITY_MARK, getBoard, getPeriod, type BoardRow } from "@/lib/shift";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +21,20 @@ const SHEET_CSS = `
   line-height: 1.25;
 }
 
-.sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8mm; margin-bottom: 3mm; }
+.sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8mm; margin-bottom: 2.5mm; }
 .sheet-title { font-size: 15pt; font-weight: 700; letter-spacing: 0.08em; }
 .sheet-sub { font-size: 8pt; color: #444; }
 .sheet-meta { text-align: right; font-size: 8pt; color: #444; white-space: nowrap; }
 
+.block { margin-bottom: 3mm; break-inside: avoid; }
+.block-title {
+  font-size: 10pt; font-weight: 700; letter-spacing: 0.05em;
+  border-left: 1.2mm solid #333; padding-left: 2mm; margin-bottom: 1.2mm;
+}
+.block-title .n { font-size: 7.5pt; font-weight: 400; color: #555; margin-left: 2mm; }
+
 .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.sheet th, .sheet td { border: 0.3mm solid #555; text-align: center; padding: 0.6mm 0; }
+.sheet th, .sheet td { border: 0.3mm solid #555; text-align: center; padding: 0.5mm 0; }
 
 .sheet col.c-name { width: 24mm; }
 .sheet col.c-sum { width: 12mm; }
@@ -46,25 +54,27 @@ const SHEET_CSS = `
 .sheet .sun { background: #f6dcda; }
 .sheet .hol-name { font-size: 5pt; line-height: 1; }
 
-.sheet td.mark { font-size: 10pt; font-weight: 700; height: 7.2mm; }
+.sheet td.mark { font-size: 10pt; font-weight: 700; height: 6.8mm; }
 .sheet td.ok { background: #e8f3ed; }
 .sheet td.maybe { background: #fbf1dc; }
 .sheet td.ng { background: #f9e7e5; }
 .sheet td.none { color: #999; }
 .sheet td.mark .star { font-size: 6pt; vertical-align: super; }
 
-.sheet tfoot td { background: #f4f4f4; font-size: 8pt; font-weight: 700; height: 6mm; }
+.sheet tfoot td { background: #f4f4f4; font-size: 8pt; font-weight: 700; height: 5.6mm; }
 
-.sheet-legend { margin-top: 2.5mm; font-size: 8pt; display: flex; gap: 5mm; flex-wrap: wrap; }
-.sheet-notes { margin-top: 3mm; font-size: 8pt; }
+.sheet-legend { margin-top: 1.5mm; font-size: 8pt; display: flex; gap: 5mm; flex-wrap: wrap; }
+.sheet-notes { margin-top: 2mm; font-size: 8pt; break-inside: avoid; }
 .sheet-notes h2 { font-size: 9pt; font-weight: 700; margin-bottom: 1mm; }
 .sheet-notes ul { columns: 2; column-gap: 8mm; }
 .sheet-notes li { break-inside: avoid; margin-bottom: 0.8mm; }
 .sheet-notes .who { font-weight: 700; }
+.sheet-notes .sec { color: #555; font-size: 7pt; }
 
 html.sheet-dense .sheet { font-size: 7.5pt; }
-html.sheet-dense .sheet td.mark { font-size: 8.5pt; height: 6mm; }
+html.sheet-dense .sheet td.mark { font-size: 8.5pt; height: 5.4mm; }
 html.sheet-dense .sheet .dnum { font-size: 7.5pt; }
+html.sheet-dense .sheet tfoot td { height: 4.6mm; }
 
 @media print {
   .no-print { display: none !important; }
@@ -73,6 +83,101 @@ html.sheet-dense .sheet .dnum { font-size: 7.5pt; }
 }
 `;
 
+function SectionBlock({
+  section,
+  rows,
+  days,
+}: {
+  section: Section;
+  rows: BoardRow[];
+  days: DayInfo[];
+}) {
+  const countFor = (date: string, kind: "available" | "conditional") =>
+    rows.filter((r) => r.entries[date]?.availability === kind).length;
+
+  return (
+    <div className="block">
+      <div className="block-title">
+        {SECTION_LABEL[section]}
+        <span className="n">{rows.length}名</span>
+      </div>
+
+      {rows.length === 0 ? (
+        <div style={{ fontSize: "8pt", color: "#666" }}>担当スタッフが登録されていません。</div>
+      ) : (
+        <table>
+          <colgroup>
+            <col className="c-name" />
+            {days.map((d) => (
+              <col key={d.date} />
+            ))}
+            <col className="c-sum" />
+          </colgroup>
+
+          <thead>
+            <tr>
+              <th className="name">スタッフ</th>
+              {days.map((d) => (
+                <th key={d.date} className={d.isRed ? "sun" : d.isBlue ? "sat" : undefined}>
+                  <div className="dnum">{d.day}</div>
+                  <div className="dwk">{d.weekdayLabel}</div>
+                  {d.holiday && <div className="hol-name">祝</div>}
+                </th>
+              ))}
+              <th>○の数</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {rows.map((row) => {
+              const okCount = days.filter((d) => row.entries[d.date]?.availability === "available").length;
+              return (
+                <tr key={row.id}>
+                  <td className="name">{row.name}</td>
+                  {days.map((d) => {
+                    const entry = row.entries[d.date];
+                    const cls = !entry
+                      ? "none"
+                      : entry.availability === "available"
+                        ? "ok"
+                        : entry.availability === "conditional"
+                          ? "maybe"
+                          : "ng";
+                    return (
+                      <td key={d.date} className={`mark ${cls}`}>
+                        {entry ? AVAILABILITY_MARK[entry.availability] : "－"}
+                        {entry?.comment ? <span className="star">*</span> : null}
+                      </td>
+                    );
+                  })}
+                  <td className="mark">{okCount}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <td className="name">○ 出られる人数</td>
+              {days.map((d) => (
+                <td key={d.date}>{countFor(d.date, "available")}</td>
+              ))}
+              <td />
+            </tr>
+            <tr>
+              <td className="name">△ 相談</td>
+              {days.map((d) => (
+                <td key={d.date}>{countFor(d.date, "conditional") || ""}</td>
+              ))}
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </div>
+  );
+}
+
 export default async function PrintPage({ params }: { params: Promise<{ periodId: string }> }) {
   await requireAdmin();
 
@@ -80,11 +185,15 @@ export default async function PrintPage({ params }: { params: Promise<{ periodId
   const period = await getPeriod(periodId);
   if (!period) notFound();
 
-  const { rows, comments } = await getBoard(periodId);
+  const board = await getBoard(periodId);
   const days = daysInMonth(period.year, period.month);
 
-  const countFor = (date: string, kind: "available" | "conditional") =>
-    rows.filter((r) => r.entries[date]?.availability === kind).length;
+  const notSubmitted = new Map<string, string>();
+  for (const section of SECTIONS) {
+    for (const row of board.sections[section]) {
+      if (!row.submitted_at) notSubmitted.set(row.id, row.name);
+    }
+  }
 
   return (
     <>
@@ -110,82 +219,18 @@ export default async function PrintPage({ params }: { params: Promise<{ periodId
             </div>
           </div>
 
-          <table>
-            <colgroup>
-              <col className="c-name" />
-              {days.map((d) => (
-                <col key={d.date} />
-              ))}
-              <col className="c-sum" />
-            </colgroup>
+          {SECTIONS.map((section) => (
+            <SectionBlock key={section} section={section} rows={board.sections[section]} days={days} />
+          ))}
 
-            <thead>
-              <tr>
-                <th className="name">スタッフ</th>
-                {days.map((d) => (
-                  <th key={d.date} className={d.isRed ? "sun" : d.isBlue ? "sat" : undefined}>
-                    <div className="dnum">{d.day}</div>
-                    <div className="dwk">{d.weekdayLabel}</div>
-                    {d.holiday && <div className="hol-name">祝</div>}
-                  </th>
-                ))}
-                <th>○の数</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {rows.map((row) => {
-                const okCount = days.filter((d) => row.entries[d.date]?.availability === "available").length;
-                return (
-                  <tr key={row.id}>
-                    <td className="name">{row.name}</td>
-                    {days.map((d) => {
-                      const entry = row.entries[d.date];
-                      const cls = !entry
-                        ? "none"
-                        : entry.availability === "available"
-                          ? "ok"
-                          : entry.availability === "conditional"
-                            ? "maybe"
-                            : "ng";
-                      return (
-                        <td key={d.date} className={`mark ${cls}`}>
-                          {entry ? AVAILABILITY_MARK[entry.availability] : "－"}
-                          {entry?.comment ? <span className="star">*</span> : null}
-                        </td>
-                      );
-                    })}
-                    <td className="mark">{okCount}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-
-            <tfoot>
-              <tr>
-                <td className="name">○ 出られる人数</td>
-                {days.map((d) => (
-                  <td key={d.date}>{countFor(d.date, "available")}</td>
-                ))}
-                <td />
-              </tr>
-              <tr>
-                <td className="name">△ 相談</td>
-                {days.map((d) => (
-                  <td key={d.date}>{countFor(d.date, "conditional") || ""}</td>
-                ))}
-                <td />
-              </tr>
-            </tfoot>
-          </table>
-
-          {comments.length > 0 && (
+          {board.comments.length > 0 && (
             <div className="sheet-notes">
               <h2>備考（△の条件）　※表の「*」印がついた日</h2>
               <ul>
-                {comments.map((c, i) => (
+                {board.comments.map((c, i) => (
                   <li key={i}>
-                    {Number(c.date.slice(8))}日　<span className="who">{c.name}</span>　{c.comment}
+                    {Number(c.date.slice(8))}日　<span className="sec">{SECTION_SHORT[c.section]}</span>{" "}
+                    <span className="who">{c.name}</span>　{c.comment}
                   </li>
                 ))}
               </ul>
@@ -193,11 +238,9 @@ export default async function PrintPage({ params }: { params: Promise<{ periodId
           )}
 
           <div className="sheet-legend">
-            <span>提出済：{rows.filter((r) => r.submitted_at).length}名</span>
-            <span>未提出：{rows.filter((r) => !r.submitted_at).length}名</span>
-            {rows.filter((r) => !r.submitted_at).length > 0 && (
-              <span>（未提出：{rows.filter((r) => !r.submitted_at).map((r) => r.name).join("・")}）</span>
-            )}
+            <span>提出済：{board.staffCount - notSubmitted.size}名</span>
+            <span>未提出：{notSubmitted.size}名</span>
+            {notSubmitted.size > 0 && <span>（未提出：{[...notSubmitted.values()].join("・")}）</span>}
           </div>
         </div>
       </main>

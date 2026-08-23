@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { sql, type Availability } from "@/lib/db";
-import { daysInMonth, toISODate } from "@/lib/date";
-import { AVAILABILITY_MARK, getPeriod } from "@/lib/shift";
+import { SECTIONS, SECTION_SHORT } from "@/lib/db";
+import { daysInMonth } from "@/lib/date";
+import { AVAILABILITY_MARK, getBoard, getPeriod } from "@/lib/shift";
 
 function csvCell(value: string): string {
   if (/[",\r\n]/.test(value)) return '"' + value.replace(/"/g, '""') + '"';
@@ -19,44 +19,31 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const period = await getPeriod(id);
   if (!period) return new NextResponse("見つかりません", { status: 404 });
 
-  const staff = (await sql`
-    SELECT id, name FROM users WHERE is_active = true AND role = 'staff'
-    ORDER BY display_order, name
-  `) as { id: string; name: string }[];
-
-  const requests = (await sql`
-    SELECT user_id, shift_date, availability, comment
-    FROM shift_requests WHERE shift_period_id = ${id}
-  `) as { user_id: string; shift_date: string | Date; availability: Availability; comment: string | null }[];
-
-  const submissions = (await sql`
-    SELECT user_id, submitted_at FROM shift_submissions WHERE shift_period_id = ${id}
-  `) as { user_id: string; submitted_at: string | Date | null }[];
-  const submittedSet = new Set(submissions.filter((s) => s.submitted_at).map((s) => s.user_id));
-
-  const byUser = new Map<string, Map<string, { availability: Availability; comment: string }>>();
-  for (const req of requests) {
-    if (!byUser.has(req.user_id)) byUser.set(req.user_id, new Map());
-    byUser
-      .get(req.user_id)!
-      .set(toISODate(req.shift_date), { availability: req.availability, comment: req.comment ?? "" });
-  }
-
+  const board = await getBoard(id);
   const days = daysInMonth(period.year, period.month);
-  const lines: string[] = [];
-  lines.push(["スタッフ", ...days.map((d) => `${d.day}(${d.weekdayLabel})`), "状態"].map(csvCell).join(","));
 
-  for (const s of staff) {
-    const entries = byUser.get(s.id);
-    const cells = days.map((d) => {
-      const entry = entries?.get(d.date);
-      if (!entry) return "－";
-      const mark = AVAILABILITY_MARK[entry.availability];
-      return entry.comment ? `${mark}(${entry.comment})` : mark;
-    });
-    const filled = entries?.size ?? 0;
-    const status = submittedSet.has(s.id) ? "提出済" : filled > 0 ? "入力途中" : "未提出";
-    lines.push([s.name, ...cells, status].map(csvCell).join(","));
+  const lines: string[] = [];
+  lines.push(
+    ["部門", "スタッフ", ...days.map((d) => `${d.day}(${d.weekdayLabel})`), "状態"].map(csvCell).join(","),
+  );
+
+  for (const section of SECTIONS) {
+    for (const row of board.sections[section]) {
+      const cells = days.map((d) => {
+        const entry = row.entries[d.date];
+        if (!entry) return "－";
+        const mark = AVAILABILITY_MARK[entry.availability];
+        return entry.comment ? `${mark}(${entry.comment})` : mark;
+      });
+      const status = row.submitted_at ? "提出済" : row.filled > 0 ? "入力途中" : "未提出";
+      lines.push([SECTION_SHORT[section], row.name, ...cells, status].map(csvCell).join(","));
+    }
+
+    // 部門ごとに「その日○を出せる人数」を集計行として入れる
+    const okCounts = days.map((d) =>
+      String(board.sections[section].filter((r) => r.entries[d.date]?.availability === "available").length),
+    );
+    lines.push([SECTION_SHORT[section], "○ 出られる人数", ...okCounts, ""].map(csvCell).join(","));
   }
 
   const body = "﻿" + lines.join("\r\n") + "\r\n";

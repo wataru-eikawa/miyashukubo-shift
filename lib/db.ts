@@ -12,6 +12,25 @@ export type Role = "staff" | "admin";
 export type Availability = "available" | "conditional" | "unavailable";
 export type PeriodStatus = "draft" | "open" | "closed";
 
+/** 営業区分。1人が両方に所属できる（例：ランチもディナーも入る人）。 */
+export type Section = "lunch" | "dinner";
+
+export const SECTIONS: Section[] = ["lunch", "dinner"];
+
+export const SECTION_LABEL: Record<Section, string> = {
+  lunch: "ランチ営業",
+  dinner: "ディナー営業",
+};
+
+export const SECTION_SHORT: Record<Section, string> = {
+  lunch: "ランチ",
+  dinner: "ディナー",
+};
+
+export function isSection(value: unknown): value is Section {
+  return value === "lunch" || value === "dinner";
+}
+
 export type User = {
   id: string;
   name: string;
@@ -20,7 +39,17 @@ export type User = {
   display_order: number;
   is_active: boolean;
   has_password: boolean;
+  in_lunch: boolean;
+  in_dinner: boolean;
 };
+
+/** そのスタッフが希望を出す営業区分。両方所属なら2つ返る。 */
+export function sectionsOf(user: Pick<User, "in_lunch" | "in_dinner">): Section[] {
+  const out: Section[] = [];
+  if (user.in_lunch) out.push("lunch");
+  if (user.in_dinner) out.push("dinner");
+  return out;
+}
 
 export type ShiftPeriod = {
   id: string;

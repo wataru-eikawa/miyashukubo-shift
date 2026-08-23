@@ -1,9 +1,19 @@
 import "server-only";
-import { sql, type Availability, type ShiftPeriod } from "./db";
+import {
+  isSection,
+  SECTIONS,
+  sectionsOf,
+  sql,
+  type Availability,
+  type Section,
+  type ShiftPeriod,
+} from "./db";
 import { toISODate } from "./date";
 
 export type ShiftEntry = { availability: Availability | null; comment: string };
 export type EntryMap = Record<string, ShiftEntry>;
+/** 部門ごとの希望。両方に所属する人は lunch と dinner の両方に値が入る。 */
+export type SectionEntries = Record<Section, EntryMap>;
 
 export const AVAILABILITY_MARK: Record<Availability, string> = {
   available: "○",
@@ -55,16 +65,25 @@ export function isClosedForStaff(period: ShiftPeriod): boolean {
   return new Date(period.deadline).getTime() < Date.now();
 }
 
-export async function getEntries(userId: string, periodId: string): Promise<EntryMap> {
+export async function getEntries(userId: string, periodId: string): Promise<SectionEntries> {
   const rows = (await sql`
-    SELECT shift_date, availability, comment
+    SELECT shift_date, section, availability, comment
     FROM shift_requests
     WHERE user_id = ${userId} AND shift_period_id = ${periodId}
-  `) as { shift_date: string | Date; availability: Availability; comment: string | null }[];
+  `) as {
+    shift_date: string | Date;
+    section: Section;
+    availability: Availability;
+    comment: string | null;
+  }[];
 
-  const map: EntryMap = {};
+  const map: SectionEntries = { lunch: {}, dinner: {} };
   for (const row of rows) {
-    map[toISODate(row.shift_date)] = { availability: row.availability, comment: row.comment ?? "" };
+    const section = isSection(row.section) ? row.section : "lunch";
+    map[section][toISODate(row.shift_date)] = {
+      availability: row.availability,
+      comment: row.comment ?? "",
+    };
   }
   return map;
 }
@@ -101,22 +120,32 @@ export type BoardRow = {
 };
 
 export type Board = {
-  rows: BoardRow[];
-  comments: { name: string; date: string; comment: string }[];
+  /** 部門ごとの行。両方所属の人は両方に登場する（希望は部門ごとに別々） */
+  sections: Record<Section, BoardRow[]>;
+  comments: { name: string; section: Section; date: string; comment: string }[];
+  /** 在籍スタッフの実人数（延べではない） */
+  staffCount: number;
+  submittedCount: number;
 };
 
-/** 1か月分の全スタッフの希望をまとめて取得する（管理画面・印刷で共用） */
+/** 1か月分の全スタッフの希望を部門別にまとめて取得する（管理画面・印刷で共用） */
 export async function getBoard(periodId: string): Promise<Board> {
   const staff = (await sql`
-    SELECT id, name FROM users
+    SELECT id, name, in_lunch, in_dinner FROM users
     WHERE is_active = true AND role = 'staff'
     ORDER BY display_order, name
-  `) as { id: string; name: string }[];
+  `) as { id: string; name: string; in_lunch: boolean; in_dinner: boolean }[];
 
   const requests = (await sql`
-    SELECT user_id, shift_date, availability, comment
+    SELECT user_id, shift_date, section, availability, comment
     FROM shift_requests WHERE shift_period_id = ${periodId}
-  `) as { user_id: string; shift_date: string | Date; availability: Availability; comment: string | null }[];
+  `) as {
+    user_id: string;
+    shift_date: string | Date;
+    section: Section;
+    availability: Availability;
+    comment: string | null;
+  }[];
 
   const submissions = (await sql`
     SELECT user_id, submitted_at FROM shift_submissions WHERE shift_period_id = ${periodId}
@@ -126,17 +155,26 @@ export async function getBoard(periodId: string): Promise<Board> {
     submissions.map((s) => [s.user_id, s.submitted_at ? new Date(s.submitted_at).toISOString() : null]),
   );
 
-  const rows: BoardRow[] = staff.map((s) => ({
-    id: s.id,
-    name: s.name,
-    submitted_at: submissionMap.get(s.id) ?? null,
-    entries: {},
-    filled: 0,
-  }));
-  const rowMap = new Map(rows.map((r) => [r.id, r]));
+  const sections: Record<Section, BoardRow[]> = { lunch: [], dinner: [] };
+  const rowMap = new Map<string, BoardRow>();
+
+  for (const s of staff) {
+    for (const section of sectionsOf(s)) {
+      const row: BoardRow = {
+        id: s.id,
+        name: s.name,
+        submitted_at: submissionMap.get(s.id) ?? null,
+        entries: {},
+        filled: 0,
+      };
+      sections[section].push(row);
+      rowMap.set(`${s.id}__${section}`, row);
+    }
+  }
 
   for (const req of requests) {
-    const row = rowMap.get(req.user_id);
+    const section = isSection(req.section) ? req.section : "lunch";
+    const row = rowMap.get(`${req.user_id}__${section}`);
     if (!row) continue;
     row.entries[toISODate(req.shift_date)] = {
       availability: req.availability,
@@ -145,13 +183,18 @@ export async function getBoard(periodId: string): Promise<Board> {
     row.filled += 1;
   }
 
-  const comments = rows
-    .flatMap((r) =>
+  const comments = SECTIONS.flatMap((section) =>
+    sections[section].flatMap((r) =>
       Object.entries(r.entries)
         .filter(([, e]) => e.availability === "conditional" && e.comment)
-        .map(([date, e]) => ({ name: r.name, date, comment: e.comment })),
-    )
-    .sort((a, b) => a.date.localeCompare(b.date));
+        .map(([date, e]) => ({ name: r.name, section, date, comment: e.comment })),
+    ),
+  ).sort((a, b) => a.date.localeCompare(b.date));
 
-  return { rows, comments };
+  return {
+    sections,
+    comments,
+    staffCount: staff.length,
+    submittedCount: staff.filter((s) => submissionMap.get(s.id)).length,
+  };
 }

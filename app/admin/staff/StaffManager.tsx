@@ -12,7 +12,27 @@ type Staff = {
   display_order: number;
   is_active: boolean;
   has_password: boolean;
+  in_lunch: boolean;
+  in_dinner: boolean;
 };
+
+function SectionChecks({ lunch, dinner }: { lunch: boolean; dinner: boolean }) {
+  return (
+    <div>
+      <label className="label">担当</label>
+      <div className="flex gap-3 py-2">
+        <label className="flex items-center gap-1.5 text-sm font-bold">
+          <input type="checkbox" name="in_lunch" defaultChecked={lunch} className="size-4" />
+          ランチ
+        </label>
+        <label className="flex items-center gap-1.5 text-sm font-bold">
+          <input type="checkbox" name="in_dinner" defaultChecked={dinner} className="size-4" />
+          ディナー
+        </label>
+      </div>
+    </div>
+  );
+}
 
 function Pending({ label, busy }: { label: string; busy?: string }) {
   const { pending } = useFormStatus();
@@ -71,6 +91,13 @@ function StaffRow({ staff }: { staff: Staff }) {
         >
           {staff.has_password ? "パスワード設定済" : "初回登録まち"}
         </span>
+        {staff.role === "staff" && (
+          <span className="rounded-full bg-washi-deep px-2 py-0.5 text-xs font-bold text-sumi-soft">
+            {[staff.in_lunch ? "ランチ" : null, staff.in_dinner ? "ディナー" : null]
+              .filter(Boolean)
+              .join("・") || "担当なし"}
+          </span>
+        )}
       </div>
 
       <form action={updateAction} className="flex flex-wrap items-end gap-2">
@@ -83,6 +110,7 @@ function StaffRow({ staff }: { staff: Staff }) {
           <label className="label">表示順</label>
           <input name="display_order" type="number" defaultValue={staff.display_order} className="field" />
         </div>
+        <SectionChecks lunch={staff.in_lunch} dinner={staff.in_dinner} />
         <button type="submit" className="btn btn-ghost px-4 py-2.5 text-sm">
           <Pending label="保存" />
         </button>
@@ -135,6 +163,7 @@ export default function StaffManager({ staff }: { staff: Staff[] }) {
               <option value="admin">管理者</option>
             </select>
           </div>
+          <SectionChecks lunch dinner={false} />
           <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
             <Pending label="追加" busy="追加中..." />
           </button>
