@@ -198,9 +198,6 @@ export default function ShiftEditor({
             );
           })}
         </div>
-        <span className="w-12 shrink-0 text-right text-[11px] font-bold text-sumi-soft">
-          {entry.availability === null ? "入れない" : ""}
-        </span>
       </div>
     );
   }
