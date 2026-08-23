@@ -76,9 +76,14 @@ export default async function AdminPeriodDetail({ params }: { params: Promise<{ 
             {period.status === "open" ? "受付中" : period.status === "closed" ? "締切済" : "下書き"}
           </p>
         </div>
-        <a href={`/admin/periods/${id}/export`} className="btn btn-ghost px-4 py-2 text-sm">
-          CSVダウンロード
-        </a>
+        <div className="flex gap-2">
+          <Link href={`/print/${id}`} className="btn btn-primary px-4 py-2 text-sm">
+            A4で印刷する
+          </Link>
+          <a href={`/admin/periods/${id}/export`} className="btn btn-ghost px-4 py-2 text-sm">
+            CSVダウンロード
+          </a>
+        </div>
       </div>
 
       <section className="card p-4">

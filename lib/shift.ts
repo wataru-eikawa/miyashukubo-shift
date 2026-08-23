@@ -91,3 +91,67 @@ export function computeStatus(filledCount: number, submittedAt: string | null): 
   if (filledCount > 0) return "入力途中";
   return "未入力";
 }
+
+export type BoardRow = {
+  id: string;
+  name: string;
+  submitted_at: string | null;
+  entries: Record<string, { availability: Availability; comment: string }>;
+  filled: number;
+};
+
+export type Board = {
+  rows: BoardRow[];
+  comments: { name: string; date: string; comment: string }[];
+};
+
+/** 1か月分の全スタッフの希望をまとめて取得する（管理画面・印刷で共用） */
+export async function getBoard(periodId: string): Promise<Board> {
+  const staff = (await sql`
+    SELECT id, name FROM users
+    WHERE is_active = true AND role = 'staff'
+    ORDER BY display_order, name
+  `) as { id: string; name: string }[];
+
+  const requests = (await sql`
+    SELECT user_id, shift_date, availability, comment
+    FROM shift_requests WHERE shift_period_id = ${periodId}
+  `) as { user_id: string; shift_date: string | Date; availability: Availability; comment: string | null }[];
+
+  const submissions = (await sql`
+    SELECT user_id, submitted_at FROM shift_submissions WHERE shift_period_id = ${periodId}
+  `) as { user_id: string; submitted_at: string | Date | null }[];
+
+  const submissionMap = new Map(
+    submissions.map((s) => [s.user_id, s.submitted_at ? new Date(s.submitted_at).toISOString() : null]),
+  );
+
+  const rows: BoardRow[] = staff.map((s) => ({
+    id: s.id,
+    name: s.name,
+    submitted_at: submissionMap.get(s.id) ?? null,
+    entries: {},
+    filled: 0,
+  }));
+  const rowMap = new Map(rows.map((r) => [r.id, r]));
+
+  for (const req of requests) {
+    const row = rowMap.get(req.user_id);
+    if (!row) continue;
+    row.entries[toISODate(req.shift_date)] = {
+      availability: req.availability,
+      comment: req.comment ?? "",
+    };
+    row.filled += 1;
+  }
+
+  const comments = rows
+    .flatMap((r) =>
+      Object.entries(r.entries)
+        .filter(([, e]) => e.availability === "conditional" && e.comment)
+        .map(([date, e]) => ({ name: r.name, date, comment: e.comment })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return { rows, comments };
+}
