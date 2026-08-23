@@ -202,3 +202,52 @@ export async function updatePeriod(_prev: AdminState, formData: FormData): Promi
   revalidatePath("/admin");
   return { ok: "募集の設定を更新しました。" };
 }
+
+/**
+ * スタッフを完全に削除する。過去のシフト希望・提出状況も一緒に消える。
+ * 退職者は「停止」を使い、削除は誤って追加した人だけに使う想定。
+ */
+export async function deleteStaff(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  const admin = await requireAdmin();
+  const userId = String(formData.get("user_id") ?? "");
+
+  if (userId === admin.id) return { error: "自分自身は削除できません。" };
+
+  const rows = (await sql`SELECT name, role FROM users WHERE id = ${userId}`) as {
+    name: string;
+    role: "staff" | "admin";
+  }[];
+  const target = rows[0];
+  if (!target) return { error: "スタッフが見つかりません。" };
+
+  if (target.role === "admin") {
+    const others = (await sql`
+      SELECT count(*)::int AS n FROM users WHERE role = 'admin' AND is_active = true AND id <> ${userId}
+    `) as { n: number }[];
+    if ((others[0]?.n ?? 0) === 0) {
+      return { error: "管理者が1人もいなくなるため削除できません。先に別の管理者を追加してください。" };
+    }
+  }
+
+  const counts = (await sql`
+    SELECT count(*)::int AS n FROM shift_requests WHERE user_id = ${userId}
+  `) as { n: number }[];
+
+  await writeAuditLog({
+    actorUserId: admin.id,
+    action: "delete_staff",
+    targetUserId: userId,
+    detail: { name: target.name, deletedRequests: counts[0]?.n ?? 0 },
+  });
+
+  // shift_requests / shift_submissions / registration_tokens は ON DELETE CASCADE で消える
+  await sql`DELETE FROM users WHERE id = ${userId}`;
+
+  revalidatePath("/admin/staff");
+  revalidatePath("/admin");
+  return {
+    ok: `${target.name} さんを削除しました。${
+      (counts[0]?.n ?? 0) > 0 ? `シフト希望 ${counts[0].n} 件も削除されました。` : ""
+    }`,
+  };
+}

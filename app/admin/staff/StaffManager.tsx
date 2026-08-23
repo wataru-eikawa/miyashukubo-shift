@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addStaff, reissueCode, toggleActive, updateStaff, type AdminState } from "../actions";
+import { addStaff, deleteStaff, reissueCode, toggleActive, updateStaff, type AdminState } from "../actions";
 
 type Staff = {
   id: string;
@@ -14,6 +14,7 @@ type Staff = {
   has_password: boolean;
   in_lunch: boolean;
   in_dinner: boolean;
+  request_count: number;
 };
 
 function SectionChecks({ lunch, dinner }: { lunch: boolean; dinner: boolean }) {
@@ -62,6 +63,51 @@ function Message({ state }: { state: AdminState }) {
     return <p className="mt-2 rounded-lg bg-mark-ok-bg px-3 py-2 text-sm font-bold text-mark-ok">{state.ok}</p>;
   }
   return null;
+}
+
+function DeleteStaffBlock({ staff }: { staff: Staff }) {
+  const [state, action] = useActionState<AdminState, FormData>(deleteStaff, {});
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <>
+        <button
+          type="button"
+          className="btn px-3 py-2 text-sm text-mark-ng underline underline-offset-4"
+          onClick={() => setConfirming(true)}
+        >
+          削除する
+        </button>
+        <Message state={state} />
+      </>
+    );
+  }
+
+  return (
+    <div className="w-full rounded-xl border border-mark-ng bg-mark-ng-bg p-3">
+      <p className="text-sm font-bold text-mark-ng">
+        {staff.name} さんを完全に削除します。元に戻せません。
+      </p>
+      <p className="mt-1 text-xs text-sumi-soft">
+        {staff.request_count > 0
+          ? `この人が入力したシフト希望 ${staff.request_count} 件も一緒に消えます。退職された方は、記録を残せる「停止する」をおすすめします。`
+          : "シフト希望のデータはまだありません。"}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <form action={action}>
+          <input type="hidden" name="user_id" value={staff.id} />
+          <button type="submit" className="btn btn-accent px-4 py-2 text-sm">
+            <Pending label="完全に削除する" busy="削除中..." />
+          </button>
+        </form>
+        <button type="button" className="btn btn-ghost px-4 py-2 text-sm" onClick={() => setConfirming(false)}>
+          やめる
+        </button>
+      </div>
+      <Message state={state} />
+    </div>
+  );
 }
 
 function StaffRow({ staff }: { staff: Staff }) {
@@ -132,6 +178,8 @@ function StaffRow({ staff }: { staff: Staff }) {
             <Pending label={staff.is_active ? "停止する" : "在籍中に戻す"} />
           </button>
         </form>
+
+        <DeleteStaffBlock staff={staff} />
       </div>
       <CodeBox state={codeState} />
       <Message state={codeState} />

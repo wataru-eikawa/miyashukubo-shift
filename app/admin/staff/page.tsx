@@ -5,11 +5,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminStaffPage() {
   const staff = (await sql`
-    SELECT id, name, login_id, role, display_order, is_active,
-           (password_hash IS NOT NULL) AS has_password,
-           in_lunch, in_dinner
-    FROM users
-    ORDER BY is_active DESC, display_order, name
+    SELECT u.id, u.name, u.login_id, u.role, u.display_order, u.is_active,
+           (u.password_hash IS NOT NULL) AS has_password,
+           u.in_lunch, u.in_dinner,
+           (SELECT count(*)::int FROM shift_requests r WHERE r.user_id = u.id) AS request_count
+    FROM users u
+    ORDER BY u.is_active DESC, u.display_order, u.name
   `) as {
     id: string;
     name: string;
@@ -20,11 +21,16 @@ export default async function AdminStaffPage() {
     has_password: boolean;
     in_lunch: boolean;
     in_dinner: boolean;
+    request_count: number;
   }[];
 
   return (
     <div>
-      <h1 className="mb-4 text-xl font-bold">スタッフ管理</h1>
+      <h1 className="mb-1 text-xl font-bold">スタッフ管理</h1>
+      <p className="mb-4 text-xs text-sumi-soft">
+        退職された方は「停止する」（ログインできなくなりますが、過去のシフト記録は残ります）。
+        「削除する」は誤って追加した人など、記録ごと消してよい場合だけに使ってください。
+      </p>
       <StaffManager staff={staff} />
     </div>
   );
