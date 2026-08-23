@@ -13,21 +13,21 @@ const MARKS: { value: Availability; mark: string; label: string; on: string; off
   {
     value: "available",
     mark: "○",
-    label: "勤務できる",
+    label: "シフトに入れる",
     on: "bg-mark-ok text-white border-mark-ok",
     off: "bg-white text-mark-ok border-line",
   },
   {
     value: "conditional",
     mark: "△",
-    label: "条件つき",
+    label: "入れるけど未確定",
     on: "bg-mark-maybe text-white border-mark-maybe",
     off: "bg-white text-mark-maybe border-line",
   },
   {
     value: "unavailable",
     mark: "×",
-    label: "勤務できない",
+    label: "入れない（店長のみ）",
     on: "bg-mark-ng text-white border-mark-ng",
     off: "bg-white text-mark-ng border-line",
   },
@@ -44,6 +44,7 @@ export default function ShiftEditor({
   editable,
   lockedMessage,
   isProxy,
+  isAdmin,
 }: {
   userId: string;
   periodId: string;
@@ -53,7 +54,10 @@ export default function ShiftEditor({
   editable: boolean;
   lockedMessage?: string;
   isProxy: boolean;
+  /** 店長かどうか。× を入力できるのは店長だけ。 */
+  isAdmin: boolean;
 }) {
+  const marks = isAdmin ? MARKS : MARKS.filter((m) => m.value !== "unavailable");
   const [entries, setEntries] = useState<Entries>(() => {
     const base = { lunch: {}, dinner: {} } as Entries;
     for (const section of sections) {
@@ -109,8 +113,9 @@ export default function ShiftEditor({
     }));
   }
 
-  function bulk(kind: "allOk" | "allNg" | "weekdayOk" | "weekendNg" | "clear") {
+  function bulk(kind: "allOk" | "allNg" | "weekdayOk" | "weekendOk" | "clear") {
     if (!editable) return;
+    if (kind === "allNg" && !isAdmin) return;
     setDirty(true);
     setMessage(null);
     setEntries((prev) => {
@@ -123,7 +128,7 @@ export default function ShiftEditor({
           else if (kind === "allNg") map[d.date] = { availability: "unavailable", comment: "" };
           else if (kind === "clear") map[d.date] = { ...EMPTY };
           else if (kind === "weekdayOk" && !isWeekend) map[d.date] = { availability: "available", comment: "" };
-          else if (kind === "weekendNg" && isWeekend) map[d.date] = { availability: "unavailable", comment: "" };
+          else if (kind === "weekendOk" && isWeekend) map[d.date] = { availability: "available", comment: "" };
         }
         next[section] = map;
       }
@@ -133,9 +138,10 @@ export default function ShiftEditor({
 
   function persist(submit: boolean) {
     if (!editable) return;
-    if (submit && blank > 0) {
+    if (submit) {
+      // 押していない日は「入れない」という意思表示なので、未入力の警告は出さない
       const ok = window.confirm(
-        "まだ入力していない欄が " + blank + " 件あります。\nこのまま提出しますか？",
+        "この内容で提出します。\n選んでいない日は「シフトに入れない」として扱われます。\nよろしいですか？",
       );
       if (!ok) return;
     }
@@ -167,7 +173,7 @@ export default function ShiftEditor({
           <span className="w-14 shrink-0 text-xs font-bold text-sumi-soft">{SECTION_SHORT[section]}</span>
         )}
         <div className="flex flex-1 gap-1.5">
-          {MARKS.map((m) => {
+          {marks.map((m) => {
             const active = entry.availability === m.value;
             return (
               <button
@@ -188,8 +194,8 @@ export default function ShiftEditor({
             );
           })}
         </div>
-        <span className="w-10 shrink-0 text-right text-xs font-bold text-sumi-soft">
-          {entry.availability === null ? "未入力" : ""}
+        <span className="w-12 shrink-0 text-right text-[11px] font-bold text-sumi-soft">
+          {entry.availability === null ? "入れない" : ""}
         </span>
       </div>
     );
@@ -209,9 +215,32 @@ export default function ShiftEditor({
         </p>
       )}
 
+      {editable && (
+        <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm">
+          <p className="font-bold">入力のしかた</p>
+          <ul className="mt-1 space-y-0.5 text-sumi-soft">
+            <li>
+              <span className="font-bold text-mark-ok">○</span> シフトに入れる日
+            </li>
+            <li>
+              <span className="font-bold text-mark-maybe">△</span> 入れるけど、まだ確定ではない日
+            </li>
+            <li>
+              <span className="font-bold">押さない</span> ＝ その日は入れない
+            </li>
+            {isAdmin && (
+              <li>
+                <span className="font-bold text-mark-ng">×</span>{" "}
+                入れないことを明示（店長のみ入力できます）
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
       {multi && (
         <p className="mb-4 rounded-xl border border-line bg-ai-light px-4 py-3 text-sm font-bold text-ai">
-          ランチとディナーの両方を担当しています。日ごとに、それぞれ ○ △ × を選んでください。
+          ランチとディナーの両方を担当しています。日ごとに、それぞれ選んでください。
         </p>
       )}
 
@@ -222,15 +251,17 @@ export default function ShiftEditor({
             <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("allOk")}>
               全日 ○
             </button>
-            <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("allNg")}>
-              全日 ×
-            </button>
             <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("weekdayOk")}>
               平日 ○
             </button>
-            <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("weekendNg")}>
-              土日祝 ×
+            <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("weekendOk")}>
+              土日祝 ○
             </button>
+            {isAdmin && (
+              <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("allNg")}>
+                全日 ×
+              </button>
+            )}
             <button type="button" className="btn btn-ghost px-3 py-2 text-sm" onClick={() => bulk("clear")}>
               すべてクリア
             </button>
@@ -302,8 +333,8 @@ export default function ShiftEditor({
               </p>
             )}
             <p className="mb-2 text-center text-xs font-bold text-sumi-soft">
-              入力済 {filled} / 全 {total}
-              {blank > 0 && <span className="text-mark-ng">（未入力 {blank}）</span>}
+              入れる日：{filled} / {total}
+              <span className="ml-1 font-normal">（残り {blank} は「入れない」）</span>
             </p>
             <div className="flex gap-2">
               <button

@@ -158,14 +158,14 @@ function SectionBlock({
 
           <tfoot>
             <tr>
-              <td className="name">○ 出られる人数</td>
+              <td className="name">○ 入れる人数</td>
               {days.map((d) => (
                 <td key={d.date}>{countFor(d.date, "available")}</td>
               ))}
               <td />
             </tr>
             <tr>
-              <td className="name">△ 相談</td>
+              <td className="name">△ 未確定</td>
               {days.map((d) => (
                 <td key={d.date}>{countFor(d.date, "conditional") || ""}</td>
               ))}
@@ -209,7 +209,7 @@ export default async function PrintPage({ params }: { params: Promise<{ periodId
                 宮宿房　{period.year}年{period.month}月　シフト希望表
               </div>
               <div className="sheet-sub">
-                ○ 勤務できる　／　△ 条件つき（下の備考参照）　／　× 勤務できない　／　－ 未入力
+                ○ 入れる　／　△ 入れるけど未確定（下の備考参照）　／　× 入れない（店長入力）　／　空欄 入れない
               </div>
             </div>
             <div className="sheet-meta">

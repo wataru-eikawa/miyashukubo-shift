@@ -111,6 +111,7 @@ export default async function ShiftEditPage({
           sections={sections}
           initial={entries}
           editable={editable}
+          isAdmin={isAdmin}
           isProxy={isAdmin && me.id !== userId}
           lockedMessage={
             closed

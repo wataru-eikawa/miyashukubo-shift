@@ -119,7 +119,7 @@ function SectionTable({
           <tfoot>
             <tr>
               <th className="sticky left-0 z-10 border border-line bg-washi-deep px-2 py-1.5 text-left text-xs">
-                ○ 出られる人数
+                ○ 入れる人数
               </th>
               {days.map((d) => (
                 <td key={d.date} className="border border-line bg-washi-deep px-1 py-1.5 text-xs font-bold">
@@ -197,7 +197,8 @@ export default async function AdminPeriodDetail({ params }: { params: Promise<{ 
       ))}
 
       <p className="text-xs text-sumi-soft">
-        スタッフ名をタップすると、店長が代わりに入力・修正できます。「*」は△のコメントつきです。
+        ○＝入れる／△＝入れるけど未確定／－＝入れない（スタッフは押していない）／×＝店長が「入れない」と入力。
+        スタッフ名をタップすると、店長が代わりに入力・修正でき、× もそこで入力できます。「*」は△のコメントつきです。
       </p>
 
       {board.comments.length > 0 && (

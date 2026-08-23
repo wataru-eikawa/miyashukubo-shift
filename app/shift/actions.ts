@@ -63,6 +63,10 @@ export async function saveShift(
     if (!isValidAvailability(entry.availability)) {
       return { error: "入力内容が正しくありません。" };
     }
+    // 「×」を入力できるのは店長だけ。スタッフは ○ △ と未入力（＝入れない）のみ。
+    if (entry.availability === "unavailable" && !isAdmin) {
+      return { error: "「×」を入力できるのは店長だけです。入れない日は選ばずに提出してください。" };
+    }
     upserts.push({
       date: entry.date,
       section: entry.section,

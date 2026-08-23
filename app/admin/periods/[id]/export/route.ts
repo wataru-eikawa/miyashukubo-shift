@@ -39,11 +39,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       lines.push([SECTION_SHORT[section], row.name, ...cells, status].map(csvCell).join(","));
     }
 
-    // 部門ごとに「その日○を出せる人数」を集計行として入れる
+    // 部門ごとに「その日シフトに入れる人数」を集計行として入れる
     const okCounts = days.map((d) =>
       String(board.sections[section].filter((r) => r.entries[d.date]?.availability === "available").length),
     );
-    lines.push([SECTION_SHORT[section], "○ 出られる人数", ...okCounts, ""].map(csvCell).join(","));
+    lines.push([SECTION_SHORT[section], "○ 入れる人数", ...okCounts, ""].map(csvCell).join(","));
   }
 
   const body = "﻿" + lines.join("\r\n") + "\r\n";
