@@ -28,6 +28,8 @@ export default async function AdminStaffPage() {
     <div>
       <h1 className="mb-1 text-xl font-bold">スタッフ管理</h1>
       <p className="mb-4 text-xs text-sumi-soft">
+        「担当」にチェックを入れた人が、その営業のシフト一覧に並びます（権限が管理者の方でもシフトに入れます）。
+        シフトに入らない方は、両方のチェックを外してください。<br />
         退職された方は「停止する」（ログインできなくなりますが、過去のシフト記録は残ります）。
         「削除する」は誤って追加した人など、記録ごと消してよい場合だけに使ってください。
       </p>

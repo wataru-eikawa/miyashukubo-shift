@@ -130,9 +130,10 @@ export type Board = {
 
 /** 1か月分の全スタッフの希望を部門別にまとめて取得する（管理画面・印刷で共用） */
 export async function getBoard(periodId: string): Promise<Board> {
+  // 管理者でも「担当」にチェックがあればシフトに登場する（店長がシフトに入るケース）
   const staff = (await sql`
     SELECT id, name, in_lunch, in_dinner FROM users
-    WHERE is_active = true AND role = 'staff'
+    WHERE is_active = true AND (in_lunch = true OR in_dinner = true)
     ORDER BY display_order, name
   `) as { id: string; name: string; in_lunch: boolean; in_dinner: boolean }[];
 

@@ -78,7 +78,7 @@ export default async function ShiftEditPage({
       <AppHeader
         title={isAdmin && me.id !== userId ? target.name + " さんのシフト希望（代理編集）" : "宮宿房 シフト管理"}
         subtitle={isAdmin && me.id !== userId ? monthLabel : me.name + " さん"}
-        backHref={isAdmin && me.id !== userId ? `/admin/periods/${periodId}` : undefined}
+        backHref={isAdmin ? (me.id !== userId ? `/admin/periods/${periodId}` : "/admin") : undefined}
       />
 
       <main className="mx-auto w-full max-w-md px-4 py-5">

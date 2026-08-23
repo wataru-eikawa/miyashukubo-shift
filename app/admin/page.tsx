@@ -10,7 +10,8 @@ export default async function AdminHome() {
   const current = periods.find((p) => p.status === "open") ?? periods[0] ?? null;
 
   const staffCountRows = (await sql`
-    SELECT count(*)::int AS n FROM users WHERE is_active = true AND role = 'staff'
+    SELECT count(*)::int AS n FROM users
+    WHERE is_active = true AND (in_lunch = true OR in_dinner = true)
   `) as { n: number }[];
   const staffCount = staffCountRows[0]?.n ?? 0;
 
@@ -21,7 +22,7 @@ export default async function AdminHome() {
       FROM shift_submissions s
       JOIN users u ON u.id = s.user_id
       WHERE s.shift_period_id = ${current.id} AND s.submitted_at IS NOT NULL
-        AND u.is_active = true AND u.role = 'staff'
+        AND u.is_active = true AND (u.in_lunch = true OR u.in_dinner = true)
     `) as { n: number }[];
     submitted = rows[0]?.n ?? 0;
   }

@@ -137,13 +137,11 @@ function StaffRow({ staff }: { staff: Staff }) {
         >
           {staff.has_password ? "パスワード設定済" : "初回登録まち"}
         </span>
-        {staff.role === "staff" && (
-          <span className="rounded-full bg-washi-deep px-2 py-0.5 text-xs font-bold text-sumi-soft">
-            {[staff.in_lunch ? "ランチ" : null, staff.in_dinner ? "ディナー" : null]
-              .filter(Boolean)
-              .join("・") || "担当なし"}
-          </span>
-        )}
+        <span className="rounded-full bg-washi-deep px-2 py-0.5 text-xs font-bold text-sumi-soft">
+          {[staff.in_lunch ? "ランチ" : null, staff.in_dinner ? "ディナー" : null]
+            .filter(Boolean)
+            .join("・") || "シフトに入らない"}
+        </span>
       </div>
 
       <form action={updateAction} className="flex flex-wrap items-end gap-2">
