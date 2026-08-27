@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SECTIONS, SECTION_LABEL, SECTION_SHORT, type Section } from "@/lib/db";
+import { headcountTone, SECTIONS, SECTION_LABEL, SECTION_SHORT, SECTION_TARGET, type Section } from "@/lib/db";
 import { daysInMonth, formatJST, type DayInfo } from "@/lib/date";
 import { AVAILABILITY_MARK, getBoard, getPeriod, type BoardRow } from "@/lib/shift";
 
@@ -120,12 +120,23 @@ function SectionTable({
             <tr>
               <th className="sticky left-0 z-10 border border-line bg-washi-deep px-2 py-1.5 text-left text-xs">
                 ○ 入れる人数
+                <span className="ml-1 font-normal text-sumi-soft">（適正{SECTION_TARGET[section]}名）</span>
               </th>
-              {days.map((d) => (
-                <td key={d.date} className="border border-line bg-washi-deep px-1 py-1.5 text-xs font-bold">
-                  {okCount(d.date)}
-                </td>
-              ))}
+              {days.map((d) => {
+                const n = okCount(d.date);
+                const tone = headcountTone(n, section);
+                return (
+                  <td
+                    key={d.date}
+                    className={
+                      "border border-line bg-washi-deep px-1 py-1.5 text-xs font-bold " +
+                      (tone === "short" ? "text-mark-ng" : tone === "over" ? "text-ai" : "text-sumi")
+                    }
+                  >
+                    {n}
+                  </td>
+                );
+              })}
               <td className="border border-line bg-washi-deep" />
             </tr>
           </tfoot>
@@ -198,6 +209,9 @@ export default async function AdminPeriodDetail({ params }: { params: Promise<{ 
 
       <p className="text-xs text-sumi-soft">
         ○＝入れる／△＝入れるけど未確定／－＝入れない（スタッフは押していない）／×＝店長が「入れない」と入力。
+        人数の色は <span className="font-bold text-mark-ng">赤＝不足</span>／黒＝適正／
+        <span className="font-bold text-ai">青＝多い</span>（ランチ適正{SECTION_TARGET.lunch}名・ディナー適正
+        {SECTION_TARGET.dinner}名）。
         スタッフ名をタップすると、店長が代わりに入力・修正でき、× もそこで入力できます。「*」は△のコメントつきです。
       </p>
 

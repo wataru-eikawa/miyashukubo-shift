@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import { requireUser } from "@/lib/auth";
-import { SECTIONS, SECTION_LABEL, SECTION_SHORT, type Section } from "@/lib/db";
+import { headcountTone, SECTIONS, SECTION_LABEL, SECTION_SHORT, SECTION_TARGET, type Section } from "@/lib/db";
 import { daysInMonth, formatJST, type DayInfo } from "@/lib/date";
 import { AVAILABILITY_MARK, getBoard, getPeriod, isClosedForStaff, type BoardRow } from "@/lib/shift";
 
@@ -110,12 +110,23 @@ function SectionTable({
             <tr>
               <th className="sticky left-0 z-10 border border-line bg-washi-deep px-2 py-1.5 text-left text-xs">
                 ○ 入れる人数
+                <span className="ml-1 font-normal text-sumi-soft">（適正{SECTION_TARGET[section]}名）</span>
               </th>
-              {days.map((d) => (
-                <td key={d.date} className="border border-line bg-washi-deep px-1 py-1.5 text-xs font-bold">
-                  {okCount(d.date)}
-                </td>
-              ))}
+              {days.map((d) => {
+                const n = okCount(d.date);
+                const tone = headcountTone(n, section);
+                return (
+                  <td
+                    key={d.date}
+                    className={
+                      "border border-line bg-washi-deep px-1 py-1.5 text-xs font-bold " +
+                      (tone === "short" ? "text-mark-ng" : tone === "over" ? "text-ai" : "text-sumi")
+                    }
+                  >
+                    {n}
+                  </td>
+                );
+              })}
               <td className="border border-line bg-washi-deep" />
             </tr>
           </tfoot>
@@ -176,6 +187,9 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
           </div>
           <p className="mt-3 border-t border-line pt-3 text-xs text-sumi-soft">
             ○ 入れる ／ △ 入れるけど未確定
+            <br />
+            人数の色：<span className="font-bold text-mark-ng">赤＝人が足りない</span> ／ 黒＝適正 ／{" "}
+            <span className="font-bold text-ai">青＝多い</span>
           </p>
         </div>
 

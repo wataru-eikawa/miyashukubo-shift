@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import PrintControls from "@/components/PrintControls";
 import { requireAdmin } from "@/lib/auth";
-import { SECTIONS, SECTION_LABEL, SECTION_SHORT, type Section } from "@/lib/db";
+import { headcountTone, SECTIONS, SECTION_LABEL, SECTION_SHORT, SECTION_TARGET, type Section } from "@/lib/db";
 import { daysInMonth, formatJST, type DayInfo } from "@/lib/date";
 import { AVAILABILITY_MARK, getBoard, getPeriod, type BoardRow } from "@/lib/shift";
 
@@ -62,6 +62,9 @@ const SHEET_CSS = `
 .sheet td.mark .star { font-size: 6pt; vertical-align: super; }
 
 .sheet tfoot td { background: #f4f4f4; font-size: 8pt; font-weight: 700; height: 5.6mm; }
+.sheet tfoot td.short { color: #c0453b; }
+.sheet tfoot td.over { color: #24455f; }
+.sheet .target { font-size: 6.5pt; font-weight: 400; color: #555; }
 
 .sheet-legend { margin-top: 1.5mm; font-size: 8pt; display: flex; gap: 5mm; flex-wrap: wrap; }
 .sheet-notes { margin-top: 2mm; font-size: 8pt; break-inside: avoid; }
@@ -158,10 +161,18 @@ function SectionBlock({
 
           <tfoot>
             <tr>
-              <td className="name">○ 入れる人数</td>
-              {days.map((d) => (
-                <td key={d.date}>{countFor(d.date, "available")}</td>
-              ))}
+              <td className="name">
+                ○ 入れる人数<span className="target">（適正{SECTION_TARGET[section]}名）</span>
+              </td>
+              {days.map((d) => {
+                const n = countFor(d.date, "available");
+                const tone = headcountTone(n, section);
+                return (
+                  <td key={d.date} className={tone === "ok" ? undefined : tone}>
+                    {n}
+                  </td>
+                );
+              })}
               <td />
             </tr>
             <tr>
@@ -210,6 +221,10 @@ export default async function PrintPage({ params }: { params: Promise<{ periodId
               </div>
               <div className="sheet-sub">
                 ○ 入れる　／　△ 入れるけど未確定（下の備考参照）　／　× 入れない（店長入力）　／　空欄 入れない
+                <br />
+                人数の色：<span style={{ color: "#c0453b", fontWeight: 700 }}>赤＝不足</span>
+                {"　黒＝適正　"}
+                <span style={{ color: "#24455f", fontWeight: 700 }}>青＝多い</span>
               </div>
             </div>
             <div className="sheet-meta">

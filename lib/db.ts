@@ -31,6 +31,22 @@ export function isSection(value: unknown): value is Section {
   return value === "lunch" || value === "dinner";
 }
 
+/** 営業区分ごとの適正人数。人数を変えるときはここだけ直せばよい。 */
+export const SECTION_TARGET: Record<Section, number> = {
+  lunch: 4,
+  dinner: 3,
+};
+
+export type Headcount = "short" | "ok" | "over";
+
+/** その日の出勤人数が、適正人数に対して足りないか・ちょうどか・多いか */
+export function headcountTone(count: number, section: Section): Headcount {
+  const target = SECTION_TARGET[section];
+  if (count < target) return "short";
+  if (count > target) return "over";
+  return "ok";
+}
+
 export type User = {
   id: string;
   name: string;
