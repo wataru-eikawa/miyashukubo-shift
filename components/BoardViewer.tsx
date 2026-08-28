@@ -77,13 +77,22 @@ export default function BoardViewer({
   async function shareOrSave(blob: Blob, filename: string, type: string, okMessage: string) {
     const file = new File([blob], filename, { type });
     const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-    if (nav.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: `宮宿房 ${monthLabel} シフト希望` });
-      setNote("共有メニューから保存先を選んでください。");
-    } else {
-      saveBlob(blob, filename);
-      setNote(okMessage);
+    const isTouchDevice = navigator.maxTouchPoints > 0;
+
+    // スマホでは共有メニューを出す（iPhoneは「画像を保存」で写真アプリに入る）
+    if (isTouchDevice && nav.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `宮宿房 ${monthLabel} シフト希望` });
+        setNote("共有メニューから「画像を保存」などを選んでください。");
+        return;
+      } catch (e) {
+        // 本人が閉じた場合は何もしない。それ以外は通常の保存に切り替える
+        if ((e as Error)?.name === "AbortError") return;
+      }
     }
+
+    saveBlob(blob, filename);
+    setNote(okMessage);
   }
 
   async function handlePhoto() {
