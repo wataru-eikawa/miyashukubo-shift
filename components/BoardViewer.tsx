@@ -124,7 +124,8 @@ export default function BoardViewer({
       const scale = Math.min((pageW - margin * 2) / canvas.width, (pageH - margin * 2) / canvas.height);
       const w = canvas.width * scale;
       const h = canvas.height * scale;
-      pdf.addImage(dataUrl, "PNG", (pageW - w) / 2, (pageH - h) / 2, w, h);
+      // 圧縮しないとPDFが十数MBになるため、必ず圧縮して埋め込む
+      pdf.addImage(dataUrl, "PNG", (pageW - w) / 2, (pageH - h) / 2, w, h, undefined, "FAST");
 
       await shareOrSave(pdf.output("blob"), `${baseName}.pdf`, "application/pdf", "PDFを保存しました。");
     } catch (e) {
