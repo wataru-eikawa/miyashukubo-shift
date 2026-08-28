@@ -1,12 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
+import BoardViewer from "@/components/BoardViewer";
 import { requireUser } from "@/lib/auth";
 import { headcountTone, SECTIONS, SECTION_LABEL, SECTION_SHORT, SECTION_TARGET, type Section } from "@/lib/db";
 import { daysInMonth, formatJST, type DayInfo } from "@/lib/date";
 import { AVAILABILITY_MARK, getBoard, getPeriod, isClosedForStaff, type BoardRow } from "@/lib/shift";
 
 export const dynamic = "force-dynamic";
+
+/** 画像化・PDF化・印刷のときだけ、横スクロールの枠と固定列を解除して表全体を出す */
+const BOARD_CSS = `
+body.capturing .board-scroll { overflow: visible !important; }
+body.capturing .board-capture { width: max-content; padding: 8px; }
+body.capturing .board-capture .sticky { position: static !important; }
+body.capturing .print-title { display: block !important; }
+
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff !important; }
+  header, nav, .no-print { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .board-scroll { overflow: visible !important; }
+  .board-capture .sticky { position: static !important; }
+  .board-capture { width: auto !important; }
+  .print-title { display: block !important; margin-bottom: 4mm; }
+  .card { border: none !important; }
+  table { font-size: 8pt !important; }
+}
+`;
 
 function SectionTable({
   section,
@@ -30,7 +53,7 @@ function SectionTable({
         <span className="ml-2 text-xs font-normal text-sumi-soft">{rows.length}名</span>
       </h2>
 
-      <div className="-mx-4 overflow-x-auto px-4">
+      <div className="board-scroll -mx-4 overflow-x-auto px-4">
         <table className="min-w-max border-collapse text-center text-sm">
           <thead>
             <tr>
@@ -164,6 +187,8 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
 
   return (
     <>
+      <style dangerouslySetInnerHTML={{ __html: BOARD_CSS }} />
+
       <AppHeader
         title="みんなのシフト状況"
         subtitle={`${monthLabel}／${me.name} さん`}
@@ -193,17 +218,11 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
           </p>
         </div>
 
-        <div className="space-y-4">
-          {SECTIONS.map((section) => (
-            <SectionTable
-              key={section}
-              section={section}
-              rows={board.sections[section]}
-              days={days}
-              meId={me.id}
-            />
-          ))}
-        </div>
+        <BoardViewer
+          monthLabel={monthLabel}
+          lunch={<SectionTable section="lunch" rows={board.sections.lunch} days={days} meId={me.id} />}
+          dinner={<SectionTable section="dinner" rows={board.sections.dinner} days={days} meId={me.id} />}
+        />
 
         {myComments.length > 0 && (
           <section className="card mt-4 p-4">
@@ -222,7 +241,7 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
           </section>
         )}
 
-        <p className="mt-4 text-xs text-sumi-soft">
+        <p className="no-print mt-4 text-xs text-sumi-soft">
           この画面は見るだけです。変更できるのは自分の希望だけで、上の「自分の希望を入力する」から行えます。
           ほかの人が △ に書いたメモは表示されません。
         </p>
