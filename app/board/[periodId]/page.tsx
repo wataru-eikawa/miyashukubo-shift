@@ -9,13 +9,8 @@ import { AVAILABILITY_MARK, getBoard, getPeriod, isClosedForStaff, type BoardRow
 
 export const dynamic = "force-dynamic";
 
-/** 画像化・PDF化・印刷のときだけ、横スクロールの枠と固定列を解除して表全体を出す */
+/** 印刷のときだけ、横スクロールの枠と固定列を解除して表全体を出す */
 const BOARD_CSS = `
-body.capturing .board-scroll { overflow: visible !important; }
-body.capturing .board-capture { width: max-content; padding: 8px; }
-body.capturing .board-capture .sticky { position: static !important; }
-body.capturing .print-title { display: block !important; }
-
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -23,8 +18,6 @@ body.capturing .print-title { display: block !important; }
   header, nav, .no-print { display: none !important; }
   main { padding: 0 !important; max-width: none !important; }
   .board-scroll { overflow: visible !important; }
-  .board-capture .sticky { position: static !important; }
-  .board-capture { width: auto !important; }
   .print-title { display: block !important; margin-bottom: 4mm; }
   .card { border: none !important; }
   table { font-size: 8pt !important; }
@@ -185,6 +178,31 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
 
   const monthLabel = `${period.year}年${period.month}月`;
 
+  // 画像・PDF用に、表の中身をそのまま描ける形に変換しておく
+  const canvasDays = days.map((d) => ({
+    day: d.day,
+    weekdayLabel: d.weekdayLabel,
+    isRed: d.isRed,
+    isBlue: d.isBlue,
+  }));
+
+  const toCanvasSection = (section: Section) => ({
+    label: SECTION_LABEL[section],
+    target: SECTION_TARGET[section],
+    rows: board.sections[section].map((row) => ({
+      name: row.name,
+      isMe: row.id === me.id,
+      status: row.submitted_at ? "提出済" : row.filled > 0 ? "入力途中" : "未提出",
+      marks: days.map((d) => {
+        const entry = row.entries[d.date];
+        return entry ? AVAILABILITY_MARK[entry.availability] : null;
+      }),
+    })),
+    okCounts: days.map(
+      (d) => board.sections[section].filter((r) => r.entries[d.date]?.availability === "available").length,
+    ),
+  });
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: BOARD_CSS }} />
@@ -220,6 +238,8 @@ export default async function BoardPage({ params }: { params: Promise<{ periodId
 
         <BoardViewer
           monthLabel={monthLabel}
+          days={canvasDays}
+          sectionData={{ lunch: toCanvasSection("lunch"), dinner: toCanvasSection("dinner") }}
           lunch={<SectionTable section="lunch" rows={board.sections.lunch} days={days} meId={me.id} />}
           dinner={<SectionTable section="dinner" rows={board.sections.dinner} days={days} meId={me.id} />}
         />
