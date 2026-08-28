@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>宮宿房 シフト管理　使い方ガイド（管理者用）</title>
+<link rel="stylesheet" href="/manual/manual.css">
+</head>
+<body>
+
+<div class="screenonly">
+  このページは <b>A4縦・全9ページ</b> の説明書です。印刷またはPDF保存してお使いください。<br>
+  PDFにするには「印刷」→ 送信先で <b>「PDFに保存」</b> を選びます。
+  <button onclick="window.print()">🖨 印刷する</button>
+</div>
+
+<!-- ============ 1. 表紙 ============ -->
+<section class="page cover">
+  <div class="logo">🗂️</div>
+  <h1>宮宿房 シフト管理</h1>
+  <div class="sub2">使い方ガイド　― 管理者（店長）用 ―</div>
+
+  <div class="urlbox">
+    <div class="l">管理画面のURL（スマホ・パソコン共通）</div>
+    <div class="u">miyashukubo-shift.vercel.app</div>
+  </div>
+
+  <div class="three">
+    <div><div class="ic">👥</div><div class="t">スタッフ管理</div><div class="d">追加・担当・停止・削除</div></div>
+    <div><div class="ic">📅</div><div class="t">募集と締切</div><div class="d">月ごとに受付を開閉</div></div>
+    <div><div class="ic">🖨️</div><div class="t">一覧・印刷</div><div class="d">A4・PDF・CSVで出力</div></div>
+  </div>
+
+  <div class="foot">株式会社ロクジノチカラ　／　2026年8月版</div>
+</section>
+
+<!-- ============ 2. 全体の流れ ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">1</span>
+    <h2>毎月の流れ</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">毎月やることは、<b class="hl">募集を作る → 集まるのを待つ → 締め切る → 一覧を見てシフトを組む</b>の4つです。スタッフの追加は必要なときだけ行います。</p>
+
+  <div class="flow">
+    <div class="st"><div class="ic">📅</div><div class="t">募集を作る</div><div class="d">対象の月と<br>締切日を決める</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="ic">⏳</div><div class="t">待つ</div><div class="d">未提出の人を<br>確認して声かけ</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="ic">🔒</div><div class="t">締め切る</div><div class="d">状態を「締切」に<br>変える</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="ic">🖨️</div><div class="t">一覧を見る</div><div class="d">A4に印刷して<br>シフトを組む</div></div>
+  </div>
+
+  <h3>管理画面のメニュー</h3>
+  <div class="btnrow"><span class="on">ホーム</span><span>シフト募集</span><span>スタッフ</span><span>自分のシフト希望</span></div>
+  <table class="doc">
+    <tr><th>ホーム</th><td>いま受付中の月と、提出済／未提出の人数がひと目で分かります。</td></tr>
+    <tr><th>シフト募集</th><td>月ごとの募集を作り、締切日や受付状態を変えます。</td></tr>
+    <tr><th>スタッフ</th><td>スタッフの追加・担当の変更・登録コードの発行・停止・削除を行います。</td></tr>
+    <tr><th>自分のシフト希望</th><td>店長自身もシフトに入る場合だけ出ます。自分の希望を入力できます。</td></tr>
+  </table>
+
+  <div class="note"><b>管理者もシフトに入れます。</b>　スタッフ管理で「担当（ランチ・ディナー）」にチェックを入れると、一覧に並び、自分でも希望を出せます。シフトに入らない場合は両方のチェックを外してください。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">2</span></div>
+</section>
+
+<!-- ============ 3. スタッフを登録する ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">2</span>
+    <h2>スタッフを登録する</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">新しく入った方は、店長が登録します。登録すると<b class="hl">6けたの登録コード</b>が画面に出るので、本人に伝えてください。</p>
+
+  <h3>手順</h3>
+  <ol class="steps">
+    <li>メニューの「<b>スタッフ</b>」を開きます。</li>
+    <li>いちばん上の「スタッフを追加」に<b>名前</b>を入れます。</li>
+    <li><b>担当</b>の「ランチ」「ディナー」にチェックを入れます（両方でも構いません）。</li>
+    <li>「<b>追加</b>」を押します。</li>
+    <li>画面に出た<b>6けたの登録コード</b>を本人に伝えます。</li>
+  </ol>
+
+  <div class="ui">
+    <div class="bar"><h1>スタッフ管理</h1></div>
+    <div class="body">
+      <div class="card">
+        <h4>スタッフを追加</h4>
+        <div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">
+          <div class="fld" style="flex:1;min-width:90px"><div class="lab">スタッフ名</div><div class="inp ph">例：山本</div></div>
+          <div class="fld" style="width:62px"><div class="lab">表示順</div><div class="inp ph">自動</div></div>
+          <div class="fld" style="width:80px"><div class="lab">権限</div><div class="sel">スタッフ</div></div>
+          <div class="fld"><div class="lab">担当</div><div class="hint">☑ランチ　☐ディナー</div></div>
+          <div class="btn" style="padding:6px 14px">追加</div>
+        </div>
+        <div class="note2"><b>南 さんの登録コード（この画面でしか表示されません）</b><br>
+          <span style="font-size:15pt;font-weight:700;letter-spacing:3px">231404</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap">▲ スタッフを追加したところ</div>
+
+  <div class="note danger"><b>登録コードは、この画面を離れると二度と表示されません。</b>　必ずその場で控えて本人に伝えてください。控え忘れても、あとから「登録コードを再発行」で出し直せます。</div>
+
+  <div class="note"><b>表示順</b>　空欄のままで構いません。数字を入れると、その順番で一覧に並びます（小さい数字が上）。紙のシフト表と同じ並びにしたいときに使います。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">3</span></div>
+</section>
+
+<!-- ============ 4. スタッフを直す ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">3</span>
+    <h2>スタッフを直す・辞めた方の扱い</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">スタッフ管理では、一人ひとりの行で名前・表示順・担当を直せます。直したら必ず「<b>保存</b>」を押してください。</p>
+
+  <h3>それぞれのボタンの意味</h3>
+  <table class="doc">
+    <tr><th>保存</th><td>名前・表示順・担当（ランチ／ディナー）の変更を確定します。</td></tr>
+    <tr><th>登録コードを再発行</th><td><b>パスワードを忘れた方への対応</b>です。新しい6けたのコードが出ます。本人はそのコードで、もう一度パスワードを決め直します。</td></tr>
+    <tr><th>停止する</th><td><b>辞めた方はこちら。</b>ログインできなくなりますが、<b class="hl">過去のシフト記録は残ります</b>。あとで復帰したら「在籍中に戻す」で戻せます。</td></tr>
+    <tr><th>削除する</th><td><b>間違えて追加した方だけ。</b>記録ごと完全に消えます。取り消せません。</td></tr>
+  </table>
+
+  <div class="note warn"><b>「停止」と「削除」を間違えないでください。</b>　退職された方は必ず<b>「停止する」</b>を使ってください。削除すると、その人が過去に出したシフト希望もすべて消えてしまいます。</div>
+
+  <div class="ui">
+    <div class="body" style="padding-top:9px">
+      <div class="card">
+        <div style="font-size:7.5pt;margin-bottom:5px">
+          <span class="chip done">在籍中</span> <span class="chip yet">初回登録まち</span> <span class="chip acc">ランチ・ディナー</span></div>
+        <div style="display:flex;gap:6px;align-items:flex-end">
+          <div class="fld" style="flex:1"><div class="lab">スタッフ名</div><div class="inp">山本</div></div>
+          <div class="fld" style="width:60px"><div class="lab">表示順</div><div class="inp">10</div></div>
+          <div class="btn gh">保存</div>
+        </div>
+        <div class="btnrow"><span>登録コードを再発行</span><span>停止する</span><span style="color:#c0453b">削除する</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap">▲ スタッフ一人分の行</div>
+
+  <div class="note"><b>削除するときは確認が出ます。</b>　「削除する」を押すと、消えるシフト希望の件数を先に表示します。よく読んでから「完全に削除する」を押してください。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">4</span></div>
+</section>
+
+<!-- ============ 5. 募集を作る ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">4</span>
+    <h2>シフト募集を作る・締め切る</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">月ごとに「募集」を1つ作ります。これを作らないと、スタッフは希望を入力できません。</p>
+
+  <h3>手順</h3>
+  <ol class="steps">
+    <li>メニューの「<b>シフト募集</b>」を開きます。</li>
+    <li>年・月・募集開始日・提出締切日を確認します（<b>翌月ぶんの数字が最初から入っています</b>）。</li>
+    <li>「すぐに受付を開始する」にチェックが入っていることを確認します。</li>
+    <li>「<b>作成</b>」を押します。これでスタッフが入力できるようになります。</li>
+  </ol>
+
+  <div class="ui">
+    <div class="body" style="padding-top:9px">
+      <div class="card">
+        <h4>シフト募集を作成</h4>
+        <div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">
+          <div class="fld" style="width:56px"><div class="lab">年</div><div class="inp">2026</div></div>
+          <div class="fld" style="width:44px"><div class="lab">月</div><div class="inp">9</div></div>
+          <div class="fld" style="width:92px"><div class="lab">募集開始日</div><div class="inp">2026/08/23</div></div>
+          <div class="fld" style="width:92px"><div class="lab">提出締切日</div><div class="inp">2026/08/25</div></div>
+          <div class="fld" style="width:62px"><div class="lab">時刻</div><div class="inp">23:59</div></div>
+        </div>
+        <div class="hint">☑ すぐに受付を開始する</div>
+        <div class="btn" style="margin-top:6px">作成</div>
+      </div>
+    </div>
+  </div>
+  <div class="cap">▲ 募集を作る画面</div>
+
+  <h3>3つの状態</h3>
+  <table class="doc">
+    <tr><th>受付中</th><td>スタッフが入力・提出できます。ふだんはこの状態です。</td></tr>
+    <tr><th>締切</th><td>スタッフは入力できなくなります。<b>店長はこのあとも編集できます。</b></td></tr>
+    <tr><th>下書き</th><td>スタッフには見えません。準備中に使います。</td></tr>
+  </table>
+
+  <div class="note"><b>締切日を過ぎると自動で受付が止まります。</b>　状態を手で「締切」に変えなくても構いません。延長したいときは、締切日を先の日付に変えて「更新」を押してください。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">5</span></div>
+</section>
+
+<!-- ============ 6. 一覧を見る ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">5</span>
+    <h2>みんなの希望を見る</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">「シフト募集」から対象の月の「<b>希望一覧 →</b>」を開きます。紙のシフト表に近い形で、<b class="hl">ランチ営業とディナー営業が上下に</b>並びます。</p>
+
+  <table class="grid">
+    <thead><tr><th class="nm">スタッフ</th><th>1<br>火</th><th>2<br>水</th><th>3<br>木</th><th>4<br>金</th><th class="sat">5<br>土</th><th class="sun">6<br>日</th><th>7<br>月</th><th>8<br>火</th><th style="width:38px">状態</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">山本</td><td class="ok">○</td><td class="no">－</td><td class="ok">○</td><td class="ok">○</td><td class="ok">○</td><td class="no">－</td><td class="ok">○</td><td class="mb">△</td><td style="color:#2f7d5c">提出済</td></tr>
+      <tr><td class="nm">荒川</td><td class="ok">○</td><td class="ok">○</td><td class="no">－</td><td class="ok">○</td><td class="ok">○</td><td class="ok">○</td><td class="no">－</td><td class="ok">○</td><td style="color:#2f7d5c">提出済</td></tr>
+      <tr><td class="nm">水谷</td><td class="ok">○</td><td class="ok">○</td><td class="ok">○</td><td class="ng">×</td><td class="ok">○</td><td class="ok">○</td><td class="ok">○</td><td class="ok">○</td><td style="color:#c0453b">未提出</td></tr>
+    </tbody>
+    <tfoot><tr><td class="nm">○ 入れる人数</td><td>4</td><td class="short">3</td><td class="short">2</td><td class="short">2</td><td class="over">5</td><td class="short">3</td><td class="short">3</td><td class="short">2</td><td></td></tr></tfoot>
+  </table>
+  <div class="cap">▲ ランチ営業の一覧（この下にディナー営業が続きます）</div>
+
+  <h3>記号の意味</h3>
+  <div class="keys">
+    <span class="mk ok">○</span><span>入れる　　<span class="mk mb">△</span> 入れるけど未確定（メモがあれば「*」が付きます）</span>
+    <span class="mk no">－</span><span>入れない（スタッフが押していない状態）　　<span class="mk ng">×</span> 店長が「入れない」と入力した日</span>
+  </div>
+
+  <h3>いちばん下の人数の色（適正：ランチ4名・ディナー3名）</h3>
+  <div class="keys">
+    <span style="color:#c0453b;font-weight:700;font-size:13pt">赤</span><span><b class="hl">人が足りない日</b>。声かけが必要です。</span>
+    <span style="font-weight:700;font-size:13pt">黒</span><span>適正人数です。</span>
+    <span style="color:#24455f;font-weight:700;font-size:13pt">青</span><span>人が多い日。誰かを別の日に回せます。</span>
+  </div>
+
+  <div class="note"><b>未提出の人はすぐ分かります。</b>　画面の上に「未提出 4名（山本・荒川…）」と名前が出ます。締切の2日前に声をかけると回収が早まります。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">6</span></div>
+</section>
+
+<!-- ============ 7. 代理入力 ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">6</span>
+    <h2>代わりに入力する・締切後の対応</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">「25日は出られなくなりました」と電話で連絡が来たときなど、<b class="hl">店長がその人の代わりに直せます</b>。締切後でも直せます。</p>
+
+  <h3>手順</h3>
+  <ol class="steps">
+    <li>希望一覧で、直したい人の<b>名前をタップ</b>します。</li>
+    <li>その人の入力画面が開きます（「代理編集」と表示されます）。</li>
+    <li>記号を押して直します。</li>
+    <li>「保存」または「変更して再提出する」を押します。</li>
+  </ol>
+
+  <div class="ui">
+    <div class="bar"><h1>山本 さんのシフト希望（代理編集）</h1></div>
+    <div class="body">
+      <div class="card" style="background:#fbeae8;border-color:#e8c9c4">
+        <div style="color:#b8462f;font-weight:700;font-size:8.5pt">店長として代理で編集しています。変更内容は記録されます。</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:8px"><b style="width:38px">25 金</b>
+          <div class="pick" style="flex:1"><span>○</span><span>△</span><span class="on" style="background:#fbeae8;border-color:#c0453b;color:#c0453b">×</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap">▲ 代理編集の画面。店長だけ「×」が使えます</div>
+
+  <h3>「×」は店長だけが使えます</h3>
+  <p>スタッフの画面には ○ と △ しか出ません（押さない＝入れない、というルールのため）。<b>×</b> は「この日は入れないことが確定している」と店長がはっきり記録したいときに使います。</p>
+
+  <div class="note"><b>変更は記録されます。</b>　誰がいつ、どのスタッフの希望を直したかが自動で残ります。あとでトラブルになったときに確認できます。</div>
+
+  <div class="note warn"><b>締切後に入ったスタッフについて</b>　あとから追加したスタッフも、その月の一覧に自動で加わります。ただし締切後は本人が入力できないので、<b>店長が代理入力する</b>か、募集の状態を一時的に「受付中」に戻してください。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">7</span></div>
+</section>
+
+<!-- ============ 8. 印刷・PDF・CSV ============ -->
+<section class="page">
+  <div class="ttl">
+    <span class="no">7</span>
+    <h2>A4で印刷する・データで出す</h2>
+    <span class="who adm">管理者のかた</span>
+  </div>
+
+  <p class="lead">希望一覧の右上に、2つのボタンがあります。用途で使い分けてください。</p>
+
+  <div class="cols2">
+    <div>
+      <h3>A4で印刷する</h3>
+      <p class="small">紙のシフト表と同じ形で、<b>A4横1枚</b>に収まります。ランチとディナーが上下に並び、日ごとの人数と △ の備考も入ります。シフトを組むときはこれを手元に置くのが便利です。</p>
+    </div>
+    <div>
+      <h3>CSVダウンロード</h3>
+      <p class="small">Excelで開ける形式です。<b>部門・スタッフ・各日の記号・状態</b>が入ります。給与計算や別の集計に使いたいときに。</p>
+    </div>
+  </div>
+
+  <h3>印刷のしかた</h3>
+  <ol class="steps">
+    <li>希望一覧の右上「<b>A4で印刷する</b>」を押します。</li>
+    <li>印刷プレビューが開きます。「<b>印刷する（A4横）</b>」を押します。</li>
+    <li>用紙は「<b>A4・横</b>」、倍率は「既定（100%）」を選びます。</li>
+    <li><b>背景の色を印刷する設定を有効に</b>してください（○△×の色分けが出ます）。</li>
+  </ol>
+
+  <div class="note"><b>PDFにしたいとき</b>　印刷画面の送信先で「<b>PDFに保存</b>」を選べば、そのままPDFになります。</div>
+
+  <div class="note"><b>文字が小さすぎる・大きすぎるとき</b>　印刷プレビューの画面に「文字を小さくする」のチェックがあります。人数が増えて1枚に収まらないときに使ってください。</div>
+
+  <h3>スマホに画像で持ちたいとき</h3>
+  <p>「みんなのシフト状況」の画面には「<b>写真として保存</b>」「<b>PDFで保存</b>」があります。スマホなら共有メニューが開き、そのまま写真に保存したりLINEで送ったりできます。<b>ランチのみ・ディナーのみに絞ってから</b>保存すると見やすくなります。</p>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">8</span></div>
+</section>
+
+<!-- ============ 9. 困ったときは ============ -->
+<section class="page">
+  <div class="ttl"><span class="no">8</span><h2>困ったときは</h2><span class="who adm">管理者のかた</span></div>
+
+  <table class="doc">
+    <tr><th>スタッフがパスワードを忘れた</th><td>スタッフ管理でその人の「<b>登録コードを再発行</b>」を押し、出てきた6けたを本人に伝えます。本人はそのコードでパスワードを決め直します。</td></tr>
+    <tr><th>登録コードを控え忘れた</th><td>同じく「登録コードを再発行」で新しく出せます。前のコードは無効になります。</td></tr>
+    <tr><th>スタッフが「受付終了」と出て入力できない</th><td>締切をすぎています。募集の締切日を延ばして「更新」するか、店長が代理入力してください。</td></tr>
+    <tr><th>新しいスタッフが一覧に出ない</th><td>スタッフ管理で「<b>担当</b>」のチェックを確認してください。ランチ・ディナーのどちらにもチェックがないと一覧に出ません。</td></tr>
+    <tr><th>辞めた人を一覧から消したい</th><td>「<b>停止する</b>」を押してください。削除ではなく停止を使えば、過去の記録は残ります。</td></tr>
+    <tr><th>適正人数を変えたい</th><td>現在はランチ4名・ディナー3名で固定です。変更をご希望のときは下記へご連絡ください。</td></tr>
+    <tr><th>最初の表示が少し遅い</th><td>しばらく誰も使っていないと、最初の1回だけ数秒かかります。故障ではありません。</td></tr>
+    <tr><th>それでも解決しない</th><td>頴川（eikawa@rokujino.com）までご連絡ください。</td></tr>
+  </table>
+
+  <h3>スタッフに伝えるときの一言</h3>
+  <div class="note"><b>「入れる日に ○ を押して、最後に提出を押すだけです。入れない日は何も押さなくて大丈夫です。」</b><br>
+    これだけ伝われば使えます。細かい説明はスタッフ用のガイドをお渡しください。</div>
+
+  <div class="pfoot"><span>宮宿房 シフト管理 使い方ガイド（管理者用）</span><span class="pg">9</span></div>
+</section>
+
+<script src="/manual/fit.js"></script>
+</body>
+</html>
