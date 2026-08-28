@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:setup": "node --env-file=.env.local scripts/migrate.mjs"
+    "db:setup": "node --env-file=.env.local scripts/migrate.mjs",
+    "manual:capture": "node tools/capture-manual.mjs",
+    "manual:build": "node tools/build-manual-single.mjs",
+    "manual:demo": "next start -p 4600"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
@@ -20,12 +23,14 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
+    "puppeteer-core": "^25.9.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

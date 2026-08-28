@@ -221,3 +221,10 @@ table.doc td.c{text-align:center}
 .btnrow span{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;font-size:8pt}
 .btnrow span.on{background:#24455f;color:#fff;border-color:#24455f;font-weight:700}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:9.5pt;align-items:center}
+
+/* ===== 画面写真の大きさ ===== */
+.shotphone{max-width:58mm;margin:0 auto}
+.shotphone.wide{max-width:74mm}
+.shotwide{max-width:100%}
+.shotrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.shotrow .legend{margin-top:0}

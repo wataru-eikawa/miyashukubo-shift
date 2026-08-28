@@ -5,8 +5,52 @@ if (!process.env.DATABASE_URL) {
   console.warn("DATABASE_URL が設定されていません。");
 }
 
+type Rows = Record<string, unknown>[];
+type SqlClient = ((strings: TemplateStringsArray, ...values: unknown[]) => Promise<Rows>) & {
+  query: (text: string, params?: unknown[]) => Promise<Rows>;
+};
+
+/**
+ * 説明書の画面写真を撮るためのローカル専用モード（MANUAL_DEMO=1）。
+ * 本番では絶対に有効にならない。データベースの代わりに、その場で立ち上げた
+ * 組み込みPostgres（PGlite）にデモデータを入れて動かす。
+ */
+function createDemoSql(): SqlClient {
+  const store = globalThis as { __manualDemoDb?: Promise<{ query: (t: string, p?: unknown[]) => Promise<{ rows: Rows }> }> };
+
+  async function db() {
+    if (!store.__manualDemoDb) {
+      store.__manualDemoDb = (async () => {
+        const { PGlite } = await import("@electric-sql/pglite");
+        const pg = new PGlite();
+        const run = (t: string, p?: unknown[]) => pg.query(t, p) as Promise<{ rows: Rows }>;
+        const [{ seedDemo }, bcrypt] = await Promise.all([import("./demoSeed"), import("bcryptjs")]);
+        await seedDemo(run, (plain) => bcrypt.default.hash(plain, 10));
+        return { query: run };
+      })();
+    }
+    return store.__manualDemoDb;
+  }
+
+  const run = async (text: string, params: unknown[] = []): Promise<Rows> => {
+    const pg = await db();
+    const result = await pg.query(text, params);
+    return result.rows ?? [];
+  };
+
+  const client = ((strings: TemplateStringsArray, ...values: unknown[]) => {
+    const text = strings.reduce((acc, part, i) => acc + part + (i < values.length ? `$${i + 1}` : ""), "");
+    return run(text, values);
+  }) as SqlClient;
+  client.query = (text, params) => run(text, params ?? []);
+  return client;
+}
+
 // ビルド時など環境変数が無い場面でも読み込めるよう、形式だけ正しいダミーを使う
-export const sql = neon(process.env.DATABASE_URL || "postgresql://user:pass@example.neon.tech/db");
+export const sql: SqlClient =
+  process.env.MANUAL_DEMO === "1"
+    ? createDemoSql()
+    : (neon(process.env.DATABASE_URL || "postgresql://user:pass@example.neon.tech/db") as unknown as SqlClient);
 
 export type Role = "staff" | "admin";
 export type Availability = "available" | "conditional" | "unavailable";
